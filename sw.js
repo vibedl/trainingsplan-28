@@ -1,4 +1,4 @@
-const CACHE = "tp28-20261113132816";
+const CACHE = "tp28-20261215022633";
 const DATEIEN = ["./", "index.html", "app.js", "uebungen.js", "animation.js", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", e => {

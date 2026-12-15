@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trainingsplan 28 Tage</title>
+<title>Trainingsplan 8 Wochen</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0f6b63">
 <link rel="manifest" href="manifest.webmanifest">
@@ -160,23 +160,28 @@ table{min-width:0}
 .zw-zeile.voll{border-color:var(--accent);background:var(--accent-bg)}
 .zw-zahl{font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap}
 
+.form-reihe .btn.haupt{background:var(--accent-bg);color:var(--ink);border-color:var(--accent)}
+.form-reihe{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}.form-reihe .klein{width:100%}
+details.woche{margin-bottom:10px}details.woche>summary{list-style:none;cursor:pointer}details.woche>summary::-webkit-details-marker{display:none}
+details.woche>summary h3::after{content:" ▾";color:var(--muted);font-size:.8em}details.woche:not([open])>summary h3::after{content:" ▸"}
+h2.phase{margin:26px 0 8px;font-size:1.05rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 @media (max-width:560px){.sp-zahl{font-size:84px}.skala{grid-template-columns:repeat(6,1fr)}}
 </style>
 </head>
 <body>
 <main>
 <section class="ansicht" id="ansicht-plan">
-  <h1>Ganzkörper-Plan, 28 Tage</h1>
-  <p class="lead">Täglich rund 30 Minuten: Aufwärmen, Mobility und leichtes Krafttraining mit Sprossenwand, Kurzhanteln, Kettlebells, Gummizügen und TRX.</p>
+  <h1>Ganzkörper-Plan, 8 Wochen</h1>
+  <p class="lead">Täglich rund 30 Minuten, eine Woche von Montag bis Sonntag: drei Krafttage mit Kettlebell, Kurzhanteln, Sprossenwand, Gummizügen und TRX, dazu Mobility, Ausdauer, Koordination und Erholung. Tischtennis am Montag oder Donnerstag ersetzt die Einheit des Tages.</p>
   <div id="plan"></div>
 </section>
 
 <section class="ansicht" id="ansicht-messwerte" hidden>
   <h1>Messwerte</h1>
-  <p class="lead">An Tag 1 und Tag 28, je fünf Minuten. Gleiche Tageszeit, vorher das Aufwärmen.</p>
+  <p class="lead">Zum Start, am Ende von Woche 4 und am Ende von Woche 8, je etwa zehn Minuten. Gleiche Tageszeit, vorher das Aufwärmen.</p>
   <div class="card tabelle" style="margin-top:14px">
   <table>
-  <thead><tr><th>Test</th><th>Tag 1</th><th>Tag 28</th></tr></thead>
+  <thead><tr><th>Test</th><th>Start</th><th>Woche 4</th><th>Woche 8</th></tr></thead>
   <tbody id="messwerte"></tbody>
   </table>
   </div>
@@ -228,7 +233,17 @@ table{min-width:0}
   <div><b>3 · Kraft oder Koordination</b><span class="min">5–18 min</span><br><span>Zwei Übungspaare im Wechsel plus eine Rumpfübung.</span></div>
   <div><b>4 · Ausklang</b><span class="min">3 min</span><br><span>Aushängen und ruhige Atmung.</span></div>
 </div>
-<p class="klein" style="margin-top:10px">Wochenrhythmus: Kraft A · Mobility oben · Kraft B · Mobility unten · Kraft C · Groß und schnell · Erholung. Drei Krafttage, vier leichtere Tage.</p>
+<p class="klein" style="margin-top:10px">Wochenrhythmus: Mo Kraft A · Di Mobility oben und Gleichgewicht · Mi Kraft B · Do Groß und schnell · Fr Kraft C (ab Woche 5 Kettlebell-Zirkel) · Sa Ausdauer und Hüfte · So Erholung.</p>
+<div class="card" style="margin-top:12px">
+  <h3>Tischtennis, Tagesform, Steigerung</h3>
+  <ul>
+    <li><b>Tischtennis am Donnerstag:</b> „Heute Tischtennis“ antippen. Das Spiel ersetzt „Groß und schnell“, die App zeigt nur eine kurze Vorbereitung und einen Ausklang.</li>
+    <li><b>Tischtennis am Montag:</b> ebenso antippen. Kraft A rutscht dann auf den Donnerstag, damit die Woche drei Krafttage behält.</li>
+    <li><b>Tagesform:</b> „Geht so“ nimmt einen Satz bzw. eine Runde weg. „Schwach“ tauscht die Einheit gegen ein Kurzprogramm von 15 Minuten; der Tag zählt trotzdem.</li>
+    <li><b>Steigerung:</b> Phase 1 (Woche 1–4) legt die Grundlagen und führt den Hüftschwung ein, Phase 2 (Woche 5–8) bringt Swings, Kettlebell-Zirkel und Arme. Woche 4 und 8 sind bewusst leichter.</li>
+    <li><b>Aus dem Kettlebell-Workout übernommen:</b> Rudern, Umsetzen, Swing bis Brusthöhe, Goblet-Kniebeuge, Curls, Pullover, Halo, Liegestütz. Weggelassen: American Swing, Thruster und Push Press (Last über Kopf mit Schwung) sowie High Pulls; Trizeps im Liegen statt über Kopf.</li>
+  </ul>
+</div>
   <h2>Einstellungen</h2>
   <div class="card">
     <label class="opt"><span>Töne bei Timer-Ende und Atem-Takt</span><input type="checkbox" id="optTon"></label>
