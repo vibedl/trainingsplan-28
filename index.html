@@ -11,7 +11,26 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="stil.css?v=20261225141411">
+<script>
+/* Startet die App nicht, steht hier eine Erklärung statt einer leeren Seite. Die Einträge (localStorage) werden nie angefasst. */
+(function(){
+  var fehler = "";
+  window.addEventListener("error",function(e){ if(!fehler) fehler = (e.message||"Datei nicht geladen: "+((e.target&&(e.target.src||e.target.href))||"")); },true);
+  window.addEventListener("load",function(){ setTimeout(function(){
+    var h = document.getElementById("heute"); if(!h || h.innerHTML) return;
+    var frisch = function(){
+      var weg = [];
+      if("serviceWorker" in navigator) weg.push(navigator.serviceWorker.getRegistrations().then(function(r){ return Promise.all(r.map(function(x){ return x.unregister(); })); }));
+      if(window.caches) weg.push(caches.keys().then(function(k){ return Promise.all(k.filter(function(x){ return x.indexOf("tp28-")===0; }).map(function(x){ return caches.delete(x); })); }));
+      Promise.all(weg).catch(function(){}).then(function(){ location.replace(location.pathname+"?neu="+Date.now()); });
+    };
+    h.innerHTML = '<h1>Die App startet nicht</h1><p>Deine Einträge sind noch da. Lade die App neu, dafür brauchst du Internet.</p><button type="button" class="btn haupt gross">App neu laden</button><p class="klein" style="margin-top:16px"></p>';
+    h.querySelector("button").onclick = frisch;
+    h.querySelector(".klein").textContent = "Fehlermeldung: "+(fehler||"unbekannt");
+  },300); });
+})();
+</script>
 </head>
 <body>
 <main>
@@ -154,12 +173,12 @@
   <a href="#fortschritt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg>Fortschritt</a>
   <a href="#hinweise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>Mehr</a>
 </nav>
-<script src="uebungen.js"></script>
-<script src="animation.js"></script>
-<script src="plan.js"></script>
-<script src="lernen.js"></script>
-<script src="stimme.js"></script>
-<script src="verlauf.js"></script>
-<script src="app.js"></script>
+<script src="uebungen.js?v=20261225141411"></script>
+<script src="animation.js?v=20261225141411"></script>
+<script src="plan.js?v=20261225141411"></script>
+<script src="lernen.js?v=20261225141411"></script>
+<script src="stimme.js?v=20261225141411"></script>
+<script src="verlauf.js?v=20261225141411"></script>
+<script src="app.js?v=20261225141411"></script>
 </body>
 </html>
