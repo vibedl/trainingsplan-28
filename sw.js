@@ -1,5 +1,5 @@
-const CACHE = "tp28-20261215022633";
-const DATEIEN = ["./", "index.html", "app.js", "uebungen.js", "animation.js", "manifest.webmanifest", "icon.svg"];
+const CACHE = "tp28-20261225141000";
+const DATEIEN = ["./", "index.html", "stil.css", "app.js", "plan.js", "lernen.js", "stimme.js", "verlauf.js", "uebungen.js", "animation.js", "manifest.webmanifest", "icon.svg", "schrift/BarlowSemiCondensed-SemiBold.ttf", "schrift/BarlowCondensed-SemiBold.ttf"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(DATEIEN)).then(() => self.skipWaiting()));

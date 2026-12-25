@@ -1,178 +1,6 @@
 "use strict";
-E.gehen = {n:"Zügig gehen",h:"Zügig gehen, Rad fahren oder Crosstrainer: so schnell, dass du nur noch in kurzen Sätzen sprechen kannst (Anstrengung 6–7 von 10). Große Schritte, kräftiger Armschwung, am besten draußen.",c:"Die ersten zwei Minuten locker anfangen, die letzten zwei locker auslaufen."};
-E.marsch.takt = true; E.ueberkreuz.takt = true;
-E.boxen.half = true; E.holzhacker.half = true; E.ttschatten.half = true;
-
-/* 8 Wochen in zwei Phasen. st = Stufe der Übungen (0–3), s = Sätze, w = Wiederholungen im Kraftteil. */
-const W = [
- {t:"Woche 1 · Ankommen",s:2,w:"8–10",st:0,i:"Anstrengung 5 von 10: vier bis fünf Wiederholungen wären noch möglich. Technik lernen, Stufe 1 jeder Übung."},
- {t:"Woche 2 · Aufbauen",s:3,w:"8–10",st:1,i:"Anstrengung 6 von 10. Ein Satz mehr, Stufe 2. Ab jetzt zügig hoch, langsam runter."},
- {t:"Woche 3 · Fordern",s:3,w:"10–12",st:2,i:"Anstrengung 7 von 10: zwei bis drei Wiederholungen in Reserve. Neu am Montag: die Swing-Vorstufe mit der Kettlebell."},
- {t:"Woche 4 · Leichter",s:2,w:"8–10",st:1,i:"Entlastungswoche: weniger Sätze, damit der Körper aufholt. Am Sonntag die Messwerte für Woche 4 eintragen."},
- {t:"Woche 5 · Kettlebell-Phase",s:3,w:"8–10",st:2,i:"Neu: Freitag ist Kettlebell-Zirkel, montags richtige Swings. Anstrengung 6–7 von 10."},
- {t:"Woche 6 · Steigern",s:3,w:"10–12",st:3,i:"Anstrengung 7 von 10, Stufe 4. Im Zirkel drei Runden."},
- {t:"Woche 7 · Höhepunkt",s:3,w:"10–12",st:3,i:"Die forderndste Woche. Neu im Zirkel: Umsetzen. Wenn der Schmerz gelb zeigt, bei Woche 6 bleiben."},
- {t:"Woche 8 · Leichter und messen",s:2,w:"8–10",st:3,i:"Weniger Sätze, gleiche Stufe. Am Sonntag die Messwerte für Woche 8 eintragen. Danach wieder bei Woche 1 beginnen, mit schwereren Stufen."}
-];
-const WOCHEN = W.length, TAGE = WOCHEN*7;
-const WTAG = ["Mo","Di","Mi","Do","Fr","Sa","So"];
-const WOCHENPLAN = ["A","M1","B","G","C","M2","R"];
-const TAGNAME = {A:"Kraft",B:"Kraft",C:"Kraft",Z:"Kettlebell",M1:"Mobility",M2:"Ausdauer",G:"Groß und schnell",R:"Erholung",TT:"Tischtennis",S:"Kurz"};
-const TYPKLASSE = {A:"kraft",B:"kraft",C:"kraft",Z:"kraft",M1:"mob",M2:"koord",G:"koord",R:"ruhe",TT:"koord",S:"ruhe"};
-const FORMEN = [["gut","Gut"],["mittel","Geht so"],["schwach","Schwach"]];
-const PAUSE_SATZ = 30, VORLAUF = 5;
-const ATEM = [["Einatmen",4],["Ausatmen",8],["Ruhe",1]];
-
-const T = (id,sec,s=1,side=false)=>({id,k:"t",sec,s,side});
-const R = (id,reps,s=1,side=false)=>({id,k:"r",reps,s,side});
-const B = (id,n,s=1,side=false)=>({id,k:"b",n,s,side});
-const K = (id,side=false)=>({id,k:"k",side});
-
-/* Tagesform: "Geht so" = ein Satz bzw. eine Runde weniger, "Schwach" = Kurzprogramm. */
-let FORM = "gut";
-const saetze = wk => Math.max(1, W[wk].s - (FORM==="mittel"?1:0));
-const runden = n => Math.max(1, n - (FORM==="mittel"?1:0));
-
-function plan(typ,wk){
-  const st = W[wk].st, s = saetze(wk);
-  const PYR = "5, 4, 3 je Seite · je 8 s halten";
-  const auf = extra => ({n:"Aufwärmen",m:5,u:[B("atem",6),R("katze","5 sehr langsam"),T("marsch",60),extra||R("bandzug","12"),T("hocke",30,2)]});
-  const schwung = wk<2 ? null : wk<4 ? R("swingvor","6",s) : R("swing",["10","12","15","10"][wk-4],s);
-  const zr = [0,0,0,0,2,3,3,2][wk];
-  const P = {
-   A:{t:"Kraft A · Beine, Ziehen, Hüftschwung",b:[auf(),
-     {n:"Mobility",m:4,u:[B("hueftbeuger",4,1,true),B("verbeugung",3,2)]},
-     {n:"Kraft, Paar 1 im Wechsel",m:6,pair:true,u:[K("kniebeuge"),K("trxrudern")]},
-     {n:"Kraft, Paar 2 im Wechsel",m:6,pair:true,u:[K("kreuzheben"),K("facepull")]},
-     ...(schwung?[{n:"Hüftschwung mit der Kettlebell",m:3,note:"Kraft aus der Hüfte, die Arme sind nur Seile. Nach jedem Satz 60 Sekunden ruhig gehen.",u:[schwung]}]:[]),
-     {n:"Rumpf",m:5,u:[R("pallof","8",1,true),R("birddog",PYR)]},
-     {n:"Ausklang",m:3,u:[T("haengen",25,2),B("rippenband",5)]}]},
-   B:{t:"Kraft B · Drücken, Ziehen, Rumpf",b:[auf(),
-     {n:"Mobility",m:wk<4?4:3,u:wk<4?[R("schulterblattstuetz","8–10",2),R("kinn","8, je 5 s halten")]:[R("kinn","8, je 5 s halten")]},
-     {n:"Kraft, Paar 1 im Wechsel",m:6,pair:true,u:[K("liegestuetz"),K("einarmrudern",true)]},
-     {n:"Kraft, Paar 2 im Wechsel",m:6,pair:true,u:[K("druecken",true),R("aussenrot","12",1,true)]},
-     ...(wk>=4?[{n:"Arme im Wechsel (aus dem Kettlebell-Plan)",m:4,pair:true,u:[R("curl","10"),R("trizeps","10")]}]:[]),
-     {n:"Rumpf",m:wk<4?5:4,u:[R("kaefer","6",1,true),R("seitstuetz",PYR)]},
-     {n:"Ausklang",m:3,u:[B("brust",3,1,true),T("haengen",25),B("atem",5)]}]},
-   C:{t:"Kraft C · Einbeinig und Tragen",b:[auf(),
-     {n:"Mobility",m:6,u:[R("sitz9090","6 Wechsel"),R("kniewand","8",1,true),R("beinheben","8, dann 30 s halten",1,true)]},
-     {n:"Kraft, Paar 1 im Wechsel",m:6,pair:true,u:[K("ausfall",true),K("latzug")]},
-     {n:"Kraft, Paar 2 im Wechsel",m:6,pair:true,u:[K("bruecke"),R("schulterzug","6")]},
-     {n:"Rumpf",m:4,u:[T("tragen",30,2,true),T("unterarmstuetz",20,[2,3,2,3][st])]},
-     {n:"Ausklang",m:3,u:[B("figur4",3,1,true),B("krokodil",6)]}]},
-   Z:{t:"Kettlebell-Zirkel",b:[auf(R("halo","4 je Richtung")),
-     {n:"Zirkel: "+runden(zr)+" Runden",m:runden(zr)*7,zirkel:true,rounds:runden(zr),rest:90,
-      note:"Alle Übungen nacheinander, nach jeder Runde 90 Sekunden Pause. Kettlebell 10 kg, Pullover und Halo mit 4 kg. Sauber vor schnell.",
-      u:[R("einarmrudern","8 je Seite"),...(wk>=6?[R("umsetzen","5 je Seite")]:[]),R("swing","10"),R("kniebeuge","8"),R("curl","8"),R("pullover","8"),R("halo","4 je Richtung"),R("liegestuetz","6–8")]},
-     {n:"Ausklang",m:4,u:[T("haengen",25,2),B("hueftbeuger",3,1,true),B("krokodil",6)]}]},
-   M1:{t:"Mobility oben · Brustkorb, Schulter, Gleichgewicht",b:[auf(R("schulterkreis","3 je Richtung",1,true)),
-     {n:"Atmung und Brustkorb",m:7,u:[T("rolleflanke",60,1,true),B("lufttanker",5),R("luftwelle","3 lange Ausatmungen"),R("buch","8",1,true)]},
-     {n:"Schulter und Nacken",m:8,u:[T("ballbrust",60,1,true),R("wandgleiten","10"),R("wandengel","8"),R("kinn","10, je 5 s halten"),R("nackendreh","5",1,true)]},
-     {n:"Gleichgewicht",m:4,note:"Neben der Sprossenwand. Beim Tandemgang laut rückwärts zählen, in Dreierschritten.",u:[T("blick",30,2),T("einbein",20,2,true),R("tandem","4 Bahnen")]},
-     {n:"Leichte Aktivierung",m:3,u:wk<2?[R("facepull","12 leicht",2),R("trxy","8")]:[R("halo","5 je Richtung, 4 kg"),R("trxy","8")]},
-     {n:"Ausklang",m:3,u:[T("haengen",30),B("krokodil",8)]}]},
-   M2:{t:"Ausdauer und Hüfte",b:[
-     {n:"Einlaufen",m:3,u:[T("marsch",60),R("hueftkreis","3 je Richtung",1,true),T("hocke",30)]},
-     {n:"Ausdauer",m:[15,15,20,15,20,25,25,20][wk],note:"Zügig gehen, Rad oder Crosstrainer. Puls darf hoch, du kannst aber noch kurze Sätze sprechen.",u:[T("gehen",[15,15,20,15,20,25,25,20][wk]*60)]},
-     {n:"Hüfte und Beine",m:6,u:[B("hueftbeuger",4,1,true),R("beinheben","10, dann 30 s halten",1,true),R("sitz9090","8 Wechsel"),R("kniewand","10",1,true)]},
-     {n:"Ausklang",m:3,u:[B("figur4",3,1,true),B("krokodil",8)]}]},
-   G:{t:"Groß und schnell · Koordination und Puls",b:[auf(),
-     {n:"Zirkel: "+runden(wk<1?2:3)+" Runden",m:runden(wk<1?2:3)*6,auto:true,rounds:runden(wk<1?2:3),work:40,pause:20,note:"Läuft von allein: 40 Sekunden üben, 20 Sekunden wechseln. Bewegungen groß und schnell, laut mitzählen. Puls darf hoch: Anstrengung 7 von 10.",u:["ueberkreuz","aufstehen","boxen","seitschritt","reichweite","holzhacker"].map(id=>T(id,40))},
-     {n:"Gleichgewicht",m:4,u:[T("blick",30,2),T("einbein",20,2,true)]},
-     {n:"Ausklang",m:3,u:[T("haengen",25,2),B("atem",6)]}]},
-   TT:{t:"Tischtennis · dein Training heute",tt:true,b:[
-     {n:"Vor dem Spielen",m:8,note:"Zu Hause oder in der Halle. Das Spiel selbst ist dein Training: Reaktion, Gleichgewicht, Puls.",u:[T("marsch",60),R("schulterkreis","3 je Richtung",1,true),T("holzhacker",40),R("seitschritt","10 Schritte je Richtung"),T("ttschatten",40),T("blick",30)]},
-     {n:"Nach dem Spielen",m:5,note:"Am Abend oder gleich nach dem Spiel.",u:[B("krokodil",6),B("hueftbeuger",3,1,true),B("brust",3,1,true)]}]},
-   S:{t:"Kurzprogramm für einen schwachen Tag",b:[
-     {n:"Sanft in Gang kommen",m:12,note:"Das reicht heute. Auch wenig Bewegung an schwachen Tagen hält beweglich, der Tag zählt voll.",u:[B("atem",6),R("katze","5 sehr langsam"),T("marsch",60),R("aufstehen","6 langsam, mit Abstützen"),T("gehen",300)]},
-     {n:"Ausklang",m:3,u:[B("krokodil",8)]}]},
-   R:{t:"Erholung · Atmung und Lockern",b:[
-     {n:"Atmung",m:9,u:[B("atem",8),B("lufttanker",5),R("luftwelle","3 lange Ausatmungen"),B("rippenband",8),B("krokodil",12)]},
-     {n:"Sanfte Mobility",m:12,u:[T("rolleflanke",60,1,true),R("katze","5 sehr langsam"),R("buch","6",1,true),B("hueftbeuger",4,1,true),B("figur4",3,1,true),R("nackendreh","5",1,true),B("nackendehn",3,1,true),T("haengen",30,2)]},
-     {n:"Gehen",m:10,u:[T("gehen",600)]}]}
-  };
-  return Object.assign({typ:TYPKLASSE[typ],kurz:typ},P[typ]);
-}
-const wocheVon = nr => Math.min(WOCHEN-1,Math.floor((nr-1)/7));
-const wtagVon = nr => (nr-1)%7;
-function typVon(nr){
-  const wk = wocheVon(nr), d = wtagVon(nr), tt = store.get("tt_"+wk,"");
-  let t = WOCHENPLAN[d];
-  if(t==="C" && wk>=4) t = "Z";
-  if(tt==="mo"){ if(d===0) t = "TT"; else if(d===3) t = "A"; }
-  if(tt==="do" && d===3) t = "TT";
-  return t;
-}
-function tagPlan(nr){
-  FORM = store.get("form_"+nr,"gut");
-  let t = typVon(nr);
-  if(FORM==="schwach" && t!=="TT" && t!=="R") t = "S";
-  return plan(t, wocheVon(nr));
-}
-const minuten = p => p.b.reduce((a,b)=>a+b.m,0);
-const stufe = wk => W[wk].st;
-
-function dosis(it,wk,b){
-  const js = it.side ? " je Seite" : "";
-  if(it.k==="k") return saetze(wk)+" × "+W[wk].w+js;
-  if(b.zirkel) return it.reps;
-  const s = b.pair ? saetze(wk) : it.s, vor = s>1 ? s+" × " : "";
-  if(it.k==="r") return vor+it.reps+js;
-  if(it.k==="t") return vor+(it.sec>=120 ? (it.sec/60)+" min" : it.sec+" s")+js;
-  return vor+it.n+" Atemzüge"+js;
-}
-
-function schritte(nr){
-  const wk = wocheVon(nr), p = tagPlan(nr), out = [], st = stufe(wk);
-  const push = (b,it,satz,von,seite,extra)=>out.push(Object.assign({b:b.n,id:it.id,k:it.k==="k"?"r":it.k,
-    sec:it.sec,n:it.n,reps:it.k==="k"?W[wk].w:it.reps,side:it.side,satz,von,seite,wk:st},extra||{}));
-  for(const b of p.b){
-    if(b.auto){
-      for(let r=1;r<=b.rounds;r++) b.u.forEach((it,x)=>push(b,it,r,b.rounds,0,
-        {auto:true,pause:b.pause,erste:r===1&&x===0,runde:true}));
-      out[out.length-1].letzteAuto = true;
-    } else if(b.zirkel){
-      for(let r=1;r<=b.rounds;r++) b.u.forEach((it,x)=>push(b,it,r,b.rounds,0,
-        {runde:true,rest:x===b.u.length-1&&r<b.rounds?b.rest:0}));
-    } else if(b.pair){
-      const n = saetze(wk);
-      for(let r=1;r<=n;r++) for(const it of b.u) push(b,it,r,n,0,{rest:PAUSE_SATZ});
-    } else {
-      for(const it of b.u){
-        const s = it.k==="k" ? saetze(wk) : it.s;
-        for(let r=1;r<=s;r++){
-          if(it.side && it.k!=="r" && it.k!=="k"){ push(b,it,r,s,1); push(b,it,r,s,2); }
-          else push(b,it,r,s,0,{rest:(it.k==="r"||it.k==="k")&&r<s?(it.id.startsWith("swing")?60:20):0});
-        }
-      }
-    }
-  }
-  return out;
-}
-
-const store = {
-  get(k,d){try{const v=localStorage.getItem("tp28_"+k);return v===null?d:v}catch(e){return d}},
-  set(k,v){try{localStorage.setItem("tp28_"+k,v)}catch(e){}},
-  clear(){try{Object.keys(localStorage).filter(k=>k.startsWith("tp28_")).forEach(k=>localStorage.removeItem(k))}catch(e){}}
-};
-const $ = s => document.querySelector(s);
-const erledigt = nr => store.get("tag_"+nr,"0")==="1";
-
-let ac = null;
-function ton(f,d,vol){
-  if(store.get("ton","1")!=="1") return;
-  try{
-    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
-    if(ac.state==="suspended") ac.resume();
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.value = f; o.connect(g); g.connect(ac.destination);
-    g.gain.setValueAtTime(vol||0.25,ac.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d);
-    o.start(); o.stop(ac.currentTime+d);
-  }catch(e){}
-}
-const tonEnde = ()=>{ton(880,.18);setTimeout(()=>ton(1175,.3),200);try{navigator.vibrate&&navigator.vibrate([150,80,150])}catch(e){}};
-
+/* Oberfläche: Heute, Plan, geführte Einheit, Einstellungen. Plan und Dosierung: plan.js, Anpassung: lernen.js,
+   Ansagen: stimme.js, Fortschritt und Sicherung: verlauf.js. */
 let tm = null, taktIv = null, wake = null;
 function stoppe(){ if(tm){clearInterval(tm.iv);tm=null} if(taktIv){clearInterval(taktIv);taktIv=null} }
 function countdown(sec,tick,done,piep){
@@ -200,17 +28,8 @@ async function wachBleiben(an){
 }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && !$("#spieler").hidden) wachBleiben(true); });
 
-function heuteNr(){
-  const s = store.get("start","");
-  if(!s) return 0;
-  const a = new Date(s+"T00:00:00"), h = new Date(); h.setHours(0,0,0,0);
-  return Math.round((h-a)/864e5)+1;
-}
-const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-
 /* Eigene Video-Links je Übung. Sie stehen nie im öffentlichen Code: Quelle ist window.VIDEOS (nur lokale Fassung)
    oder eine Liste, die der Nutzer selbst einfügt und die nur in diesem Browser gespeichert wird. */
-const esc = t => String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function videoListe(roh){
   const aus = {};
   if(!roh || typeof roh!=="object") return aus;
@@ -233,13 +52,13 @@ function videoZeigen(id,i){
   const v = (videos()[id]||[])[i]; if(!v) return;
   const yt = v[1].match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/), vm = v[1].match(/vimeo\.com\/(\d+)(?:\/(\w+))?/);
   const src = yt ? "https://www.youtube-nocookie.com/embed/"+yt[1]+"?rel=0&playsinline=1" : vm ? "https://player.vimeo.com/video/"+vm[1]+(vm[2]?"?h="+vm[2]:"") : "";
-  if(tm && !tm.paused){ const h=$("#spHaupt"); if(h && h.textContent==="Pause") h.click(); }
+  const angehalten = tm && !tm.paused ? tm : null; if(angehalten) pauseToggle(); Stimme.still();
   const d = document.createElement("div"); d.className = "vid-fenster"; d.id = "vidFenster";
   d.innerHTML = '<div class="vid-innen"><div class="vid-kopf"><b>'+esc(E[id].n)+'</b><button type="button" class="btn" id="vidZu">Schließen</button></div>'+
     (src?'<div class="vid-rahmen"><iframe src="'+esc(src)+'" title="'+esc(v[0])+'" allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>':"")+
     '<p class="klein">'+esc(v[0])+' · <a href="'+esc(v[1])+'" target="_blank" rel="noopener">Im Browser öffnen</a>, falls das Video hier nicht startet.</p></div>';
   document.body.appendChild(d);
-  const zu = ()=>d.remove();
+  const zu = ()=>{ d.remove(); if(angehalten && tm===angehalten && tm.paused) pauseToggle(); };
   d.addEventListener("click",e=>{ if(e.target===d || e.target.id==="vidZu") zu(); });
 }
 document.addEventListener("click",e=>{
@@ -247,266 +66,357 @@ document.addEventListener("click",e=>{
   if(b){ e.preventDefault(); videoZeigen(b.dataset.vid,+b.dataset.vi); }
 });
 
-function zeile(it,wk,b){
-  const e = E[it.id];
-  const sx = e.st ? '<br><b class="stufe">Stufe diese Woche:</b> '+e.st[stufe(wk)] : "";
-  return '<details class="ue"><summary><span>'+e.n+'</span><span class="dosis">'+dosis(it,wk,b)+'</span></summary><div class="wie"><div class="anim" data-anim="'+it.id+'" data-wk="'+stufe(wk)+'"></div>'+e.h+(e.c?'<br><b>Achte auf:</b> '+e.c:"")+sx+videoKnoepfe(it.id)+'</div></details>';
-}
 
-function datumVon(nr){
-  const s = store.get("start",""); if(!s) return "";
-  const d = new Date(s+"T00:00:00"); d.setDate(d.getDate()+nr-1);
-  return d.getDate()+"."+(d.getMonth()+1)+".";
+const ZEICHEN = {
+  haken:'<svg class="zei" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  hoch:'<svg class="zei" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11.5L12 5.5l6 6"/></svg>',
+  runter:'<svg class="zei" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6 12.5l6 6 6-6"/></svg>',
+  gleich:'<svg class="zei" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
+  zu:'<svg class="zei" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  ton:'<svg class="zei" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10zM15.5 9.5a4 4 0 010 5M18 7a7.5 7.5 0 010 10"/></svg>',
+  stumm:'<svg class="zei" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10zM16 10l5 5M21 10l-5 5"/></svg>'
+};
+let schau = 0; /* angezeigter Tag auf der Startseite, 0 = heute */
+
+function stufenText(id,wk){ const l = stufenListe(id); return l ? l[stufeFuer(id,wk)] : ""; }
+function zeile(it,wk,b){
+  const e = E[it.id], st = stufenText(it.id,wk);
+  return '<details class="ue"><summary><span>'+e.n+'</span><span class="dosis">'+dosis(it,wk,b)+'</span></summary><div class="wie"><div class="anim" data-anim="'+it.id+'" data-wk="'+stufeFuer(it.id,wk)+'"></div>'+(st?'<p class="stufe"><b>Deine Stufe:</b> '+st+'</p>':"")+'<p>'+e.h+'</p>'+(e.c?'<p><b>Achte auf:</b> '+e.c+'</p>':"")+videoKnoepfe(it.id)+'</div></details>';
 }
+function tagDatum(nr){ const s = store.get("start",""); if(!s) return null; const d = new Date(s+"T00:00:00"); d.setDate(d.getDate()+nr-1); return d; }
+const datumVon = nr => { const d = tagDatum(nr); return d ? d.getDate()+"."+(d.getMonth()+1)+"." : ""; };
 function formKnoepfe(nr){
   const f = store.get("form_"+nr,"gut");
-  return '<div class="form-reihe" role="group" aria-label="Tagesform"><span class="klein">Wie geht es dir heute?</span>'+FORMEN.map(x=>'<button type="button" class="btn'+(f===x[0]?" haupt":"")+'" data-form="'+nr+':'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>').join("")+'</div>';
+  return '<fieldset class="form"><legend>Wie geht es dir?</legend>'+FORMEN.map(x=>'<button type="button" class="wahl" data-form="'+nr+':'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>').join("")+'</fieldset>';
 }
 function ttKnopf(nr){
   const d = wtagVon(nr), wk = wocheVon(nr), tt = store.get("tt_"+wk,"");
-  if(d===0) return tt==="mo" ? '<button type="button" class="btn" data-tt="'+wk+':">Doch kein Tischtennis heute</button>' : '<button type="button" class="btn" data-tt="'+wk+':mo">Heute Tischtennis</button>';
+  const k = (v,t) => '<button type="button" class="btn" data-tt="'+wk+':'+v+'">'+t+'</button>';
+  if(d===0) return tt==="mo" ? k("","Doch kein Tischtennis") : k("mo","Heute ist Tischtennis");
   if(d===3){
-    if(tt==="mo") return '<span class="klein">Tischtennis war am Montag, deshalb heute Kraft A.</span>';
-    return tt==="do" ? '<button type="button" class="btn" data-tt="'+wk+':">Doch kein Tischtennis heute</button>' : '<button type="button" class="btn" data-tt="'+wk+':do">Heute Tischtennis</button>';
+    if(tt==="mo") return '<p class="klein">Tischtennis war am Montag, deshalb heute Kraft A.</p>';
+    return tt==="do" ? k("","Doch kein Tischtennis") : k("do","Heute ist Tischtennis");
   }
   return "";
 }
-function zeigePlan(){
-  const h = heuteNr(), fertig = [...Array(TAGE)].filter((_,i)=>erledigt(i+1)).length;
-  let kopf = "";
+const signatur = st => st.map(s=>s.id+s.satz+s.seite).join();
+function laufHolen(){
+  const l = lies("lauf",null);
+  if(!l || l.d!==iso(new Date())) return null;
+  const st = schritte(l.nr);
+  return l.sig===signatur(st) && l.i>0 && l.i<st.length ? l : null;
+}
+const WTL = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
+const ZW = [["Gestützte tiefe Hocke","1–2 Minuten an der Sprossenwand oder am Türrahmen"],["Schulterkreisen unter Spannung","3 langsame Kreise je Richtung und Seite"],["Brustöffnung","Fäuste seitlich an den Brustkorb, Ellbogen nach hinten schieben, 3 Sekunden halten, dreimal"]];
+function hauptFigur(p){
+  for(const b of p.b) for(const it of b.u) if(it.k==="k") return it.id;
+  return (p.b[1]||p.b[0]).u[0].id;
+}
+function zeigeHeute(){
+  const h = heuteNr(), ziel = $("#heute");
+  let html = "";
   if(!h){
-    kopf = '<div class="card heute"><h3>Wann geht es los?</h3><p class="klein">Jede Woche beginnt am Montag. Wählst du einen anderen Tag, beginnt der Plan am Montag dieser Woche; die Tage davor einfach auslassen.</p><div class="reihe"><button class="btn haupt" id="startHeute" type="button">Diese Woche beginnen</button><input type="date" id="startDatum" aria-label="Starttag wählen"></div></div>';
-  } else if(h>TAGE){
-    kopf = '<div class="card heute"><h3>Die 8 Wochen sind um</h3><p class="klein">'+fertig+' von '+TAGE+' Einheiten erledigt. Trag die Messwerte für Woche 8 ein und vergleiche. Danach von vorn beginnen, mit der nächsten Stufe oder schwererer Kettlebell.</p><div class="reihe"><button class="btn haupt" id="neuStart" type="button">Neuen Durchgang beginnen</button></div></div>';
-  } else if(h<1){
-    kopf = '<div class="card heute"><h3>Start in '+(1-h)+' Tag(en)</h3><p class="klein">Du kannst schon jetzt jede Einheit ansehen oder ausprobieren.</p></div>';
-  } else {
-    const p = tagPlan(h);
-    kopf = '<div class="card heute"><div class="klein">Heute · '+WTAG[wtagVon(h)]+' · Tag '+h+' von '+TAGE+'</div><h3>'+p.t+'</h3><p class="klein">'+minuten(p)+' Minuten'+(p.tt?' plus Spiel':'')+' · '+W[wocheVon(h)].t+'</p>'+
-      (p.kurz!=="TT"&&p.kurz!=="R"?formKnoepfe(h):"")+
-      '<div class="reihe"><button class="btn haupt" data-start="'+h+'" type="button">'+(erledigt(h)?"Noch einmal starten":"Einheit starten")+'</button><a class="btn" href="#tag'+h+'" data-auf="'+h+'">Übungen ansehen</a>'+ttKnopf(h)+'</div></div>';
+    html = '<h1>Wann geht es los?</h1><p class="lead">8 Wochen, jeden Tag rund 30 Minuten. Jede Woche beginnt am Montag. Wählst du einen anderen Tag, beginnt der Plan am Montag dieser Woche.</p><div class="reihe"><button class="btn haupt gross" id="startHeute" type="button">Diese Woche beginnen</button><label class="feld"><span>Oder ein anderer Tag</span><input type="date" id="startDatum"></label></div>'+
+      '<p class="klein">Schon einmal trainiert, aber auf einem anderen Gerät? <a href="#hinweise" data-sprung="sicherung">Sicherung einlesen</a></p>';
+    ziel.innerHTML = html;
+    $("#startHeute").onclick = ()=>{ store.set("start",montag(new Date())); alles(); };
+    $("#startDatum").onchange = e=>{ if(e.target.value){ store.set("start",montag(new Date(e.target.value+"T00:00:00"))); alles(); } };
+    return;
   }
-  const ZW = [["Gestützte tiefe Hocke","1–2 Minuten an der Sprossenwand oder am Türrahmen"],["Schulterkreisen unter Spannung","3 langsame Kreise je Richtung und Seite"],["Brustöffnung","Fäuste seitlich an den Brustkorb, Ellbogen nach hinten schieben, 3 Sekunden halten, dreimal"]];
-  const tagKey = iso(new Date());
-  kopf += '<div class="card zw"><h3>Zwischendurch</h3><p class="klein">Zusätzlich zur Einheit, über den Tag verteilt: jede Übung dreimal. Antippen, wenn erledigt.</p>'+ZW.map((z,i)=>{const n=+store.get("zw_"+tagKey+"_"+i,"0");return '<button type="button" class="zw-zeile'+(n>=3?" voll":"")+'" data-zw="'+i+'"><span><b>'+z[0]+'</b><br><span class="klein">'+z[1]+'</span></span><span class="zw-zahl">'+Math.min(n,3)+' / 3</span></button>'}).join("")+'</div>';
-  let html = kopf+'<div class="fortschritt"><span class="min">'+fertig+' / '+TAGE+'</span><div class="balken"><i style="width:'+(fertig/TAGE*100)+'%"></i></div></div>';
-  const aktWk = h>=1&&h<=TAGE ? wocheVon(h) : 0;
+  if(h>TAGE && !schau){
+    const fertig = [...Array(TAGE)].filter((_,i)=>erledigt(i+1)).length;
+    ziel.innerHTML = '<h1>Die 8 Wochen sind geschafft</h1><p class="lead">'+fertig+' von '+TAGE+' Tagen erledigt. Trag unter „Fortschritt“ die Messwerte für Woche 8 ein und vergleiche. Ein neuer Durchgang übernimmt deine Stufen und Wiederholungen.</p><div class="reihe"><button class="btn haupt gross" id="neuStart" type="button">Neuen Durchgang beginnen</button><a class="btn" href="#fortschritt">Fortschritt ansehen</a></div>';
+    $("#neuStart").onclick = ()=>{ if(confirm("Neuen Durchgang beginnen? Häkchen, Tagesform und Tischtennis-Tage werden zurückgesetzt. Messwerte, Verlauf und deine Stufen bleiben.")){ laufAbrechnen(); neuerDurchgang(); store.set("start",montag(new Date())); alles(); } };
+    return;
+  }
+  const nr = schau || klemme(h,1,TAGE), istHeute = nr===h, wk = wocheVon(nr), p = tagPlan(nr), ok = erledigt(nr), [t1,...t2] = p.t.split(" · ");
+  const lauf = laufHolen(), weiterHier = lauf && lauf.nr===nr, d = tagDatum(nr);
+  html += '<div class="woche-leiste" role="group" aria-label="Woche '+(wk+1)+'">'+WTAG.map((t,i)=>{ const n = wk*7+i+1, o = erledigt(n); return '<button type="button" data-tag="'+n+'" class="'+(o?"voll":"")+(n===h?" jetzt":"")+'" aria-pressed="'+(n===nr)+'" aria-label="'+WTL[i]+(o?", erledigt":"")+(n===h?", heute":"")+'"><span>'+t+'</span><b>'+(o?ZEICHEN.haken:tagDatum(n).getDate())+'</b></button>'; }).join("")+'</div>';
+  if(h<1 && !schau) html += '<p class="hinweis">Dein Plan beginnt am '+datumVon(1)+' Du kannst jede Einheit schon ansehen oder ausprobieren.</p>';
+  html += '<div class="buehne-heute t-'+p.typ+'"><div class="bh-text"><h1>'+t1+'</h1>'+(t2.length?'<p class="bh-unter">'+t2.join(", ")+'</p>':"")+
+    '<p class="bh-zeit">'+(istHeute?(ok?"Heute geschafft":"Heute"):WTL[wtagVon(nr)]+", "+d.getDate()+"."+(d.getMonth()+1)+".")+', '+minuten(p)+' Minuten'+(p.tt?' und das Spiel':'')+'</p></div>'+
+    '<div class="anim" data-anim="'+hauptFigur(p)+'" data-wk="'+stufeFuer(hauptFigur(p),wk)+'"></div>'+
+    '<button class="btn start'+(ok&&!weiterHier?" nochmal":"")+'" data-start="'+nr+'"'+(weiterHier?' data-weiter="1"':'')+' type="button">'+(weiterHier?"Weiter bei Übung "+(lauf.i+1):ok?"Noch einmal starten":"Einheit starten")+'</button></div>';
+  if(weiterHier) html += '<p class="mitte"><button type="button" class="link" data-start="'+nr+'">Von vorn beginnen</button></p>';
+  if(!istHeute && h>=1 && h<=TAGE) html += '<p class="mitte"><button type="button" class="link" data-tag="'+h+'">Zurück zu heute</button></p>';
+  if(sicherungFaellig() && istHeute) html += '<p class="hinweis">Deine Daten liegen nur auf diesem Gerät. <a href="#hinweise" data-sprung="sicherung">Jetzt sichern</a></p>';
+  if(nr===1) html += '<p class="hinweis">Vor der ersten Einheit: Mach unter <a href="#fortschritt" data-sprung="messwerteKopf">Fortschritt</a> die Tests und trag die Startwerte ein, etwa 10 Minuten.</p>';
+  if(nr===28||nr===56) html += '<p class="hinweis">Heute Messtag: dieselben Tests wie zum Start unter <a href="#fortschritt" data-sprung="messwerteKopf">Fortschritt</a> eintragen.</p>';
+  if(p.kurz!=="TT"&&p.kurz!=="R") html += formKnoepfe(nr);
+  const an = anpassungenHeute(p,wk);
+  if(an.length) html += '<section class="angepasst"><h2>Für dich angepasst</h2><ul>'+an.map(a=>'<li class="'+a.art+'">'+ZEICHEN[a.art]+'<span><b>'+E[a.id].n+':</b> '+a.t+'</span></li>').join("")+'</ul></section>';
+  html += '<h2>Übungen</h2><p class="klein">'+W[wk].t.replace(" · ",", ")+'. '+W[wk].i+'</p>';
+  for(const b of p.b) html += '<section class="block"><div class="block-kopf"><h3>'+b.n+'</h3><span>'+b.m+' min</span></div>'+(b.note?'<p class="klein">'+b.note+'</p>':"")+b.u.map(u=>zeile(u,wk,b)).join("")+'</section>';
+  const sv = store.get("schmerz_"+nr,"");
+  html += '<div class="reihe unten"><button class="btn" data-haken="'+nr+'" type="button">'+(ok?"Als offen markieren":"Ohne App erledigt")+'</button>'+ttKnopf(nr)+(sv?'<p class="klein">Schmerz vorher und nachher: '+esc(sv)+'</p>':"")+'</div>';
+  if(istHeute){
+    const tagKey = iso(new Date());
+    html += '<section class="zw"><h2>Zwischendurch</h2><p class="klein">Über den Tag verteilt, jede Übung dreimal. Antippen, wenn erledigt.</p>'+ZW.map((z,i)=>{ const n = Math.min(3,+store.get("zw_"+tagKey+"_"+i,"0")); return '<button type="button" class="zw-zeile" data-zw="'+i+'" aria-label="'+z[0]+', '+n+' von 3 erledigt"><span><b>'+z[0]+'</b><span class="klein">'+z[1]+'</span></span><span class="zw-punkte">'+[0,1,2].map(x=>'<i class="'+(x<n?"voll":"")+'"></i>').join("")+'</span></button>'; }).join("")+'</section>';
+  }
+  ziel.innerHTML = html;
+  Anim.start(ziel.querySelector(".buehne-heute .anim"));
+}
+function zeigePlan(){
+  const h = heuteNr(), akt = h>=1&&h<=TAGE ? wocheVon(h) : 0;
+  let html = "";
   for(let wk=0;wk<WOCHEN;wk++){
-    if(wk===4) html += '<h2 class="phase">Phase 2 · Kettlebell</h2>';
-    if(wk===0) html += '<h2 class="phase">Phase 1 · Grundlagen</h2>';
-    html += '<details class="woche"'+(wk===aktWk?" open":"")+'><summary class="woche-kopf"><h3>'+W[wk].t+'</h3><span class="klein">Kraftteil: '+W[wk].s+' Sätze × '+W[wk].w+' Wiederholungen</span></summary><div class="woche-info">'+W[wk].i+'</div>';
+    if(wk===0) html += '<h2>Grundlagen</h2>';
+    if(wk===4) html += '<h2>Kettlebell</h2>';
+    let n = 0; for(let d=1;d<=7;d++) if(erledigt(wk*7+d)) n++;
+    html += '<details class="woche"'+(wk===akt?" open":"")+'><summary><h3>'+W[wk].t.replace(" · ",": ")+'</h3><span class="klein">'+(n?n+" von 7 erledigt":W[wk].s+" Sätze, "+W[wk].w+" Wdh.")+'</span></summary><p class="klein">'+W[wk].i+'</p>';
     for(let d=0;d<7;d++){
-      const nr = wk*7+d+1, p = tagPlan(nr), ok = erledigt(nr), dt = datumVon(nr);
-      const sv = store.get("schmerz_"+nr,""), fm = store.get("form_"+nr,"gut");
-      html += '<details class="tag'+(nr===h?" ist-heute":"")+'" id="tag'+nr+'"><summary><span class="nr">'+WTAG[d]+(dt?'<br><span class="klein">'+dt+'</span>':'')+'</span><span class="typ t-'+p.typ+'">'+TAGNAME[p.kurz]+'</span><span class="titel">'+p.t+' <span class="klein">· '+minuten(p)+' min'+(fm==="mittel"?' · leichter':'')+'</span></span><span class="haken'+(ok?" an":"")+'" aria-label="'+(ok?"erledigt":"offen")+'">'+(ok?"✓":"")+'</span></summary><div class="tag-inhalt"><div class="reihe"><button class="btn haupt" data-start="'+nr+'" type="button">Einheit starten</button><button class="btn" data-haken="'+nr+'" type="button">'+(ok?"Als offen markieren":"Als erledigt markieren")+'</button>'+ttKnopf(nr)+(sv?'<span class="klein">Schmerz vorher → nachher: '+sv+'</span>':"")+'</div>';
-      if(p.kurz!=="TT"&&p.kurz!=="R") html += formKnoepfe(nr);
-      if(nr===1) html += '<div class="block"><div class="block-notiz">Vor der ersten Einheit: unter „Messwerte“ die Tests machen und eintragen (10 Minuten).</div></div>';
-      if(nr===28||nr===56) html += '<div class="block"><div class="block-notiz">Heute: dieselben Tests wie zum Start unter „Messwerte“ eintragen und vergleichen.</div></div>';
-      for(const b of p.b) html += '<div class="block"><div class="block-kopf"><span>'+b.n+'</span><span class="min">'+b.m+' min</span></div>'+(b.note?'<div class="block-notiz">'+b.note+'</div>':"")+b.u.map(u=>zeile(u,wk,b)).join("")+'</div>';
-      html += '</div></details>';
+      const nr = wk*7+d+1, p = tagPlan(nr), ok = erledigt(nr), [a,...b] = p.t.split(" · ");
+      html += '<button type="button" class="tag'+(nr===h?" jetzt":"")+'" data-tag="'+nr+'"><span class="tag-wt"><b>'+WTAG[d]+'</b><span class="klein">'+datumVon(nr)+'</span></span><span class="tag-t"><b>'+a+'</b><span class="klein">'+(b.length?b.join(", ")+", ":"")+minuten(p)+' min</span></span><span class="haken'+(ok?" an":"")+'">'+(ok?ZEICHEN.haken+'<span class="nur-vor">erledigt</span>':"")+'</span></button>';
     }
     html += '</details>';
   }
   $("#plan").innerHTML = html;
-  const sh = $("#startHeute");
-  if(sh){
-    sh.onclick = ()=>{store.set("start",montag(new Date()));zeigePlan()};
-    $("#startDatum").onchange = e=>{ if(e.target.value){store.set("start",montag(new Date(e.target.value+"T00:00:00")));zeigePlan()} };
-  }
-  const ns = $("#neuStart");
-  if(ns) ns.onclick = ()=>{ if(confirm("Neuen Durchgang beginnen? Häkchen, Tagesform und Tischtennis-Tage werden zurückgesetzt, Messwerte bleiben.")){ neuerDurchgang(); store.set("start",montag(new Date())); zeigePlan(); } };
 }
-function montag(d){ const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()-((x.getDay()+6)%7)); return iso(x); }
-function neuerDurchgang(){ try{ Object.keys(localStorage).filter(k=>/^tp28_(tag|schmerz|form|tt)_/.test(k)).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
-$("#plan").addEventListener("click",e=>{
-  const s = e.target.closest("[data-start]"), k = e.target.closest("[data-haken]"), a = e.target.closest("[data-auf]");
-  const zw = e.target.closest("[data-zw]"), fo = e.target.closest("[data-form]"), tt = e.target.closest("[data-tt]");
-  if(fo){ const [nr,v]=fo.dataset.form.split(":"); store.set("form_"+nr,v); const offen=[...document.querySelectorAll("details.tag[open]")].map(d=>d.id); zeigePlan(); offen.forEach(id=>{const d=$("#"+id); if(d) d.open=true;}); return; }
-  if(tt){ const [wk,v]=tt.dataset.tt.split(":"); store.set("tt_"+wk,v); const offen=[...document.querySelectorAll("details.tag[open]")].map(d=>d.id); zeigePlan(); offen.forEach(id=>{const d=$("#"+id); if(d) d.open=true;}); return; }
-  if(zw){ const k="zw_"+iso(new Date())+"_"+zw.dataset.zw, n=+store.get(k,"0"); store.set(k,String(n>=3?0:n+1)); zeigePlan(); return; }
-  if(s) starte(+s.dataset.start);
-  if(k){ const nr=k.dataset.haken; store.set("tag_"+nr,erledigt(nr)?"0":"1"); zeigePlan(); const d=$("#tag"+nr); if(d) d.open=true; }
-  if(a){ const d=$("#tag"+a.dataset.auf); if(d) d.open=true; }
+function alles(){ const l = lies("lauf",null); if(l && l.i>0 && !laufHolen()) laufAbrechnen(); zeigeHeute(); zeigePlan(); zeigeFortschritt(); }
+
+document.querySelector("main").addEventListener("click",e=>{
+  const z = s => e.target.closest(s), s = z("[data-start]"), k = z("[data-haken]"), t = z("[data-tag]"), zw = z("[data-zw]"), fo = z("[data-form]"), tt = z("[data-tt]"), sp = z("[data-sprung]"), lw = z("[data-lernweg]");
+  if(fo){ const [nr,v] = fo.dataset.form.split(":"); store.set("form_"+nr,v); alles(); const n = $('[data-form="'+nr+':'+v+'"]'); if(n) n.focus({preventScroll:true}); }
+  else if(tt){ const [wk,v] = tt.dataset.tt.split(":"); store.set("tt_"+wk,v); alles(); }
+  else if(zw){ const key = "zw_"+iso(new Date())+"_"+zw.dataset.zw, n = +store.get(key,"0"); store.set(key,String(n>=3?0:n+1)); zeigeHeute(); $('[data-zw="'+zw.dataset.zw+'"]').focus({preventScroll:true}); }
+  else if(s) vorfrage(+s.dataset.start,!!s.dataset.weiter);
+  else if(k){ const nr = k.dataset.haken; store.set("tag_"+nr,erledigt(nr)?"0":"1"); alles(); }
+  else if(t){ const nr = +t.dataset.tag; schau = nr===heuteNr() ? 0 : nr; zeigeHeute(); if(location.hash!=="#heute" && !$("#ansicht-plan").hidden) location.hash = "#heute"; window.scrollTo(0,0); }
+  else if(lw){ const id = lw.dataset.lernweg; if(confirm("Anpassung für „"+E[id].n+"“ zurücksetzen? Die Übung folgt dann wieder dem Wochenplan.")){ const l = Object.assign({},lernAlle()); delete l[id]; lernStand = l; merke("lern",l); alles(); } }
+  if(sp){ const id = sp.dataset.sprung; setTimeout(()=>{ const x = $("#"+id); if(x) x.scrollIntoView(); },60); }
 });
 
-const M = [
- ["schmerz","Schmerz im Schnitt (0–10)","Mittelwert der letzten drei Tage an der schlimmsten Stelle"],
- ["vorbeuge","Vorbeuge: Abstand Finger–Boden (cm)","Beine gestreckt, locker hängen lassen, Abstand messen"],
- ["hocke","Tiefe Hocke ohne Festhalten (s)","Fersen am Boden; 0, wenn es nur mit Festhalten geht"],
- ["liege","Liegestütze am Stück","Saubere Wiederholungen am Boden"],
- ["hang","Aushängen (s)","Bis der Griff nachlässt, höchstens 60 s"],
- ["nackenl","Nackendrehung links","Wie weit siehst du? Etwa: Kinn bis Mitte Schlüsselbein / bis Schulter"],
- ["nackenr","Nackendrehung rechts","Wie links"],
- ["brustkorb","Brustkorb-Dehnung (cm)","Maßband auf Höhe der Brustbeinspitze: Umfang voll eingeatmet minus voll ausgeatmet"],
- ["engel","Wandengel","Bleiben Handrücken und Ellbogen an der Wand? ja / teilweise / nein"],
- ["einbeinl","Einbeinstand links (s)","Arme locker, höchstens 30 s"],
- ["einbeinr","Einbeinstand rechts (s)","Wie links"],
- ["haender","Hände hinter dem Rücken, rechte oben (cm)","Eine Hand von oben, eine von unten; Abstand der Fingerspitzen, 0 = sie berühren sich"],
- ["haendel","Hände hinter dem Rücken, linke oben (cm)","Wie rechts"],
- ["blindmarsch","Marschieren mit geschlossenen Augen (cm)","Startpunkt markieren, 30 s auf der Stelle marschieren, Abweichung messen. Neben der Wand, am besten schaut jemand zu"],
- ["ausatmen","Lange Ausatmung (s)","Dreimal ruhig atmen, dann einmal so langsam wie möglich durch die Nase ausatmen und die Zeit stoppen. Nicht pressen; gern jede Woche wiederholen"],
- ["stuhl","5 × Aufstehen vom Stuhl (s)","Arme vor der Brust verschränkt, so schnell wie sicher möglich fünfmal ganz aufstehen und hinsetzen, Zeit stoppen"],
- ["tug","Aufstehen, 3 m gehen, zurück (s)","Vom Stuhl aufstehen, in normalem Tempo bis zu einer Markierung in 3 m, umdrehen, zurück und hinsetzen"],
- ["swingtest","Swings mit 10 kg in 60 s","Erst ab Woche 4. Nur saubere Wiederholungen zählen, aufhören, sobald die Technik nachlässt"]
-];
-const MSP = [["1","Start"],["w4","Woche 4"],["w8","Woche 8"]];
-function zeigeMesswerte(){
-  $("#messwerte").innerHTML = M.map(m=>'<tr><td><b>'+m[1]+'</b><div class="klein">'+m[2]+'</div></td>'+MSP.map(x=>'<td><input data-m="'+m[0]+'_'+x[0]+'" aria-label="'+m[1]+' '+x[1]+'"></td>').join("")+'</tr>').join("");
-  document.querySelectorAll("input[data-m]").forEach(i=>{
-    i.value = store.get("m_"+i.dataset.m,"");
-    i.oninput = ()=>store.set("m_"+i.dataset.m,i.value);
+/* ---------- Geführte Einheit ---------- */
+let S = null, schrittZeit = 0;
+const zustand = z => { document.body.dataset.zustand = z; };
+/* Schutz vor versehentlichem Doppeltippen: kurz nach einem Bildwechsel zählt kein Tipp. */
+$("#spieler").addEventListener("click",e=>{ if(Date.now()-schrittZeit<450 && e.isTrusted){ e.stopPropagation(); e.preventDefault(); } },true);
+function spielerZeigen(html){ $("#spieler").innerHTML = html; schrittZeit = Date.now(); window.scrollTo(0,0); const h = $("#spieler h2"); if(h){ h.tabIndex = -1; h.focus({preventScroll:true}); } }
+const skala = (name,wert) => '<div class="skala" data-skala="'+name+'" role="group" aria-label="0 kein Schmerz, 10 stärkster Schmerz">'+[...Array(11)].map((_,i)=>'<button type="button" class="wahl" data-w="'+i+'" aria-pressed="'+(wert===i)+'">'+i+'</button>').join("")+'</div><div class="skala-enden"><span>kein Schmerz</span><span>sehr stark</span></div>';
+function skalaHoeren(fn){ $("#spieler").querySelectorAll(".skala").forEach(sk=>sk.onclick = e=>{ const b = e.target.closest("[data-w]"); if(!b) return; sk.querySelectorAll(".wahl").forEach(x=>x.setAttribute("aria-pressed",x===b)); fn(sk.dataset.skala,+b.dataset.w); }); }
+function spielerAuf(){ document.querySelectorAll("main > section.ansicht, nav.tabs").forEach(x=>x.hidden=true); $("#spieler").hidden = false; document.body.classList.add("spielt"); }
+
+function vorfrage(nr,fortsetzen){
+  if(fortsetzen){ const l = laufHolen(); if(l) return starte(nr,l); }
+  spielerAuf(); zustand("frage");
+  let vor = null;
+  spielerZeigen('<div class="sp-kopf"><span></span><button class="rund" id="spZu" type="button" aria-label="Zurück">'+ZEICHEN.zu+'</button></div><div class="frage"><h2>Wie stark ist dein Schmerz gerade?</h2><p>Davon hängt ab, ob die App heute steigert.</p>'+skala("vor",null)+'<div id="vorRat" class="rat" aria-live="polite"></div></div><div class="sp-fuss"><button class="btn haupt gross" id="spHaupt" type="button">Ohne Angabe starten</button></div>');
+  $("#spZu").onclick = beende;
+  $("#spHaupt").onclick = ()=>starte(nr,null,vor);
+  skalaHoeren((_,w)=>{
+    vor = w; $("#spHaupt").textContent = "Los geht’s";
+    const u = schmerzUrteil(w,w,"gut"), kurz = tagPlan(nr).kurz, r = $("#vorRat");
+    if(u.bremst && !["S","R","TT"].includes(kurz)){
+      r.innerHTML = '<p>Das ist mehr als sonst oder ziemlich viel. Das Kurzprogramm mit 15 Minuten zählt genauso.</p><button type="button" class="btn" id="kurzP">Kurzprogramm nehmen</button>';
+      $("#kurzP").onclick = ()=>{ store.set("form_"+nr,"schwach"); starte(nr,null,vor); };
+    } else r.innerHTML = "";
   });
 }
-
-let S = null;
-function starte(nr){
-  S = {nr,steps:schritte(nr),i:0,start:Date.now()};
-  document.querySelectorAll("main > section.ansicht, nav.tabs").forEach(x=>x.hidden=true);
-  $("#spieler").hidden = false;
+function starte(nr,lauf,vor){
+  if(!lauf) laufAbrechnen();
+  const steps = schritte(nr);
+  S = {nr,steps,i:lauf?lauf.i:0,zeit:lauf?lauf.zeit||0:0,seit:Date.now(),vor:lauf?lauf.vor:vor,bew:lauf?lauf.bew:{},block:""};
+  spielerAuf();
   ton(1,.01,0.001);
   wachBleiben(true);
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
   zeigeSchritt(false);
-  window.scrollTo(0,0);
 }
 function beende(){
-  stoppe(); wachBleiben(false);
-  $("#spieler").hidden = true; $("nav.tabs").hidden = false;
-  S = null; zeigePlan(); tab(location.hash.slice(1)||"plan");
+  stoppe(); Stimme.still(); wachBleiben(false); zustand("");
+  document.body.classList.remove("spielt");
+  $("#spieler").hidden = true; $("#spieler").innerHTML = ""; $("nav.tabs").hidden = false;
+  S = null; alles(); tab(location.hash.slice(1)||"heute"); window.scrollTo(0,0);
 }
 function zahl(l){ return l>=60 ? Math.floor(l/60)+":"+String(l%60).padStart(2,"0") : String(l); }
+const wdh = r => /^[\d–]+$/.test(r) ? r+" Wiederholungen" : String(r).replace(/^([\d–]+) (sehr|langsam|leicht)/,"$1 Mal, $2");
+function ansage(st){
+  const e = E[st.id], teile = [];
+  if(S.block!==st.b && !st.auto) teile.push(st.b.replace(/:.*$/,"")+".");
+  S.block = st.b;
+  const m = st.k==="t" ? (st.sec>=120?st.sec/60+" Minuten":st.sec+" Sekunden") : st.k==="b" ? st.n+" Atemzüge" : wdh(st.reps);
+  teile.push(e.n+"."); 
+  if(st.seite===2) teile.push("Andere Seite.");
+  teile.push(m+(st.side&&st.k==="r"?" je Seite":"")+".");
+  if(st.von>1) teile.push((st.runde?"Runde ":"Satz ")+st.satz+" von "+st.von+".");
+  if(st.satz===1 && st.seite!==2 && lernbar(st.id)){ const l = stufenListe(st.id); if(l) teile.push(l[st.wk]+"."); }
+  return teile.join(" ");
+}
 
+/* zeit = tatsächlich geübte Millisekunden, Unterbrechungen zählen nicht */
+function zeitNehmen(){ const t = Date.now(); S.zeit += Math.min(t-S.seit,18e5); S.seit = t; }
+const laufMerken = i => { zeitNehmen(); merke("lauf",{nr:S.nr,i,sig:signatur(S.steps),d:iso(new Date()),zeit:S.zeit,vor:S.vor??null,bew:S.bew}); };
 function zeigeSchritt(autostart){
   stoppe();
-  const st = S.steps[S.i], e = E[st.id], n = S.steps.length, nxt = S.steps[S.i+1];
-  let gross, klein = "";
+  const st = S.steps[S.i], e = E[st.id], n = S.steps.length, nxt = S.steps[S.i+1], frei = store.get("frei","0")==="1";
+  laufMerken(S.i);
+  zustand("bereit");
+  let gross, klein = "", einheit = "";
   if(st.k==="t") gross = zahl(st.sec);
-  else if(st.k==="b") gross = st.n+" Atemzüge";
-  else gross = st.reps+(/^[\d–]+$/.test(st.reps)?" Wdh.":"");
+  else if(st.k==="b"){ gross = st.n; einheit = "Atemzüge"; }
+  else { const m = String(st.reps).match(/^([\d–]+)(?:,?\s+(.*))?$/); gross = m ? m[1] : st.reps; einheit = m ? (m[2]||"Wiederholungen") : ""; }
   if(st.side && st.k==="r") klein = "je Seite";
-  if(st.seite) klein = "Seite "+st.seite+" von 2"+(st.seite===1?" · steifere Seite zuerst":"");
+  if(st.seite) klein = "Seite "+st.seite+" von 2"+(st.seite===1?", steifere Seite zuerst":"");
   const satz = st.von>1 ? (st.runde?"Runde ":"Satz ")+st.satz+" von "+st.von : "";
-  const stufe = e.st ? '<p><b class="stufe">Stufe diese Woche:</b> '+e.st[st.wk]+'</p>' : "";
-  $("#spieler").innerHTML =
-   '<div class="sp-kopf"><button class="btn" id="spZu" type="button" aria-label="Einheit beenden">Beenden</button><div class="balken"><i style="width:'+(S.i/n*100)+'%"></i></div><span class="klein">'+(S.i+1)+' / '+n+'</span></div>'+
-   '<div class="sp-block">'+st.b+(satz?' · '+satz:"")+'</div>'+
-   '<h2 class="sp-name">'+e.n+'</h2>'+
+  const l = stufenListe(st.id), ton1 = Stimme.an();
+  let grenzen = "", bl = null; S.steps.forEach((x,i)=>{ if(x.b!==bl){ if(bl!==null) grenzen += '</span>'; grenzen += '<span style="flex:'+S.steps.filter(y=>y.b===x.b).length+'">'; bl = x.b; } grenzen += '<i class="'+(i<S.i?"voll":i===S.i?"jetzt":"")+'"></i>'; });
+  spielerZeigen(
+   '<div class="sp-kopf"><button class="rund" id="spTon" type="button" aria-pressed="'+ton1+'" aria-label="Sprachansagen">'+ZEICHEN[ton1?"ton":"stumm"]+'</button><div class="sp-leiste" role="img" aria-label="Schritt '+(S.i+1)+' von '+n+'">'+grenzen+'</span></div><button class="rund" id="spZu" type="button" aria-label="Einheit beenden">'+ZEICHEN.zu+'</button></div>'+
+   '<div class="sp-mitte"><div class="sp-titel"><h2>'+e.n+'</h2><p>'+st.b.replace(/:.*$/,"")+(satz?', '+satz:"")+'</p></div>'+
    '<div class="anim sp-anim" data-anim="'+st.id+'" data-wk="'+st.wk+'"></div>'+
-   '<div class="sp-buehne" id="buehne"><div class="kreis" id="kreis" hidden></div><div class="sp-zahl '+(st.k==="t"?"":"text")+'" id="zahl">'+gross+'</div><div class="sp-phase" id="phase">'+klein+'</div></div>'+
-   '<div class="sp-tasten"><button class="btn haupt gross" id="spHaupt" type="button"></button></div>'+
-   '<div class="sp-neben"><button class="btn" id="spZurueck" type="button"'+(S.i===0?" disabled":"")+'>Zurück</button><button class="btn" id="spWeiter" type="button">Überspringen</button></div>'+
-   '<div class="card sp-wie"><p>'+e.h+'</p>'+(e.c?'<p><b>Achte auf:</b> '+e.c+'</p>':"")+stufe+videoKnoepfe(st.id)+'</div>'+
-   '<p class="klein sp-naechste">'+(nxt?'Danach: '+E[nxt.id].n:'Das ist die letzte Übung.')+'</p>';
-  const haupt = $("#spHaupt"), z = $("#zahl"), ph = $("#phase");
-  if(window.Anim || typeof Anim!=="undefined") Anim.start($("#spieler .anim"));
-  $("#spZu").onclick = ()=>{ if(confirm("Einheit beenden? Der Tag wird nicht als erledigt markiert.")) beende(); };
-  $("#spZurueck").onclick = ()=>{ S.i=Math.max(0,S.i-1); zeigeSchritt(false); };
+   '<div class="sp-buehne" id="buehne"><div class="kreis" id="kreis" hidden></div><div class="sp-zahl'+(String(gross).length>5?" text":"")+'" id="zahl">'+gross+'</div><div class="sp-einheit" id="einheit">'+einheit+'</div><div class="sp-phase" id="phase">'+klein+'</div></div>'+
+   (l?'<p class="sp-stufe">'+l[st.wk]+'</p>':"")+'</div>'+
+   '<div class="sp-fuss"><div id="spTasten"><button class="btn haupt gross" id="spHaupt" type="button"></button></div><div class="sp-neben"><button class="btn" id="spZurueck" type="button"'+(S.i===0?" disabled":"")+'>Zurück</button><button class="btn" id="spWeiter" type="button">Überspringen</button></div></div>'+
+   '<div class="sp-wie"><h3>So geht es</h3><p>'+e.h+'</p>'+(e.c?'<p><b>Achte auf:</b> '+e.c+'</p>':"")+videoKnoepfe(st.id)+'<p>'+(nxt?'Danach: '+E[nxt.id].n:'Das ist die letzte Übung.')+'</p></div>');
+  let haupt = $("#spHaupt");
+  const z = $("#zahl"), ph = $("#phase"), eh = $("#einheit");
+  Anim.start($("#spieler .anim"));
+  $("#spTon").onclick = ev=>{ const an = !(store.get("sprache","1")==="1"); store.set("sprache",an?"1":"0"); if(!an) Stimme.still(); ev.currentTarget.setAttribute("aria-pressed",an); ev.currentTarget.innerHTML = ZEICHEN[an?"ton":"stumm"]; if(an) Stimme.sage("Ansagen an."); einstellungen(); };
+  $("#spZu").onclick = ()=>{ if(confirm("Einheit unterbrechen? Du kannst heute an dieser Stelle weitermachen.")) beende(); };
+  $("#spZurueck").onclick = ()=>{ S.i = Math.max(0,S.i-1); zeigeSchritt(false); };
   $("#spWeiter").onclick = ()=>weiter(false);
+  const pauseKnopf = ()=>{ haupt.textContent = "Pause"; haupt.onclick = ()=>{ const p = pauseToggle(); haupt.textContent = p ? "Fortsetzen" : "Pause"; $("#kreis").classList.toggle("steht",p); if(p) Stimme.still(); }; };
+  if(!autostart) Stimme.sage(ansage(st));
 
-  const fertigAnzeige = ()=>{ haupt.textContent = nxt?"Weiter":"Einheit abschließen"; haupt.onclick = ()=>weiter(false); haupt.disabled=false; };
+  const fertigAnzeige = ()=>{
+    haupt.textContent = nxt?"Weiter":"Einheit abschließen"; haupt.onclick = ()=>weiter(false);
+    if(frei && nxt) countdown(3,()=>{},()=>weiter(false),false);
+  };
+  const vorlaufDann = (los,sek)=>{
+    zustand("vorlauf"); ph.textContent = "Bereit machen"; z.classList.remove("text"); eh.textContent = "";
+    haupt.textContent = "Sofort starten"; haupt.onclick = los;
+    countdown(sek,x=>z.textContent=zahl(x),los,true);
+  };
 
   if(st.k==="r"){
-    haupt.textContent = "Geschafft";
-    haupt.onclick = ()=>{
+    const nachSatz = ()=>{
       if(st.rest && nxt){
-        ph.textContent = "Pause · danach: "+E[nxt.id].n;
+        zustand("pause"); schrittZeit = Date.now();
+        ph.textContent = "Danach: "+E[nxt.id].n; eh.textContent = "Pause";
         z.classList.remove("text");
-        haupt.textContent = "Pause überspringen"; haupt.onclick = ()=>weiter(false);
-        countdown(st.rest,l=>z.textContent=zahl(l),()=>{tonEnde();weiter(false)},true);
+        $("#spTasten").innerHTML = '<button class="btn haupt gross" id="spHaupt" type="button">Pause beenden</button>'; haupt = $("#spHaupt"); haupt.onclick = ()=>weiter(false);
+        Stimme.sage("Pause. "+(nxt.id===st.id?"Danach der nächste Satz.":"Danach: "+E[nxt.id].n+"."));
+        countdown(st.rest,x=>z.textContent=zahl(x),()=>{tonEnde();weiter(false)},true);
       } else weiter(false);
     };
+    if(st.fragen){
+      $("#spTasten").innerHTML = '<p class="frage-klein" id="fragT">Letzter Satz geschafft? So war er:</p><div class="urteil" role="group" aria-labelledby="fragT"><button type="button" class="btn" data-u="l">Zu leicht</button><button type="button" class="btn haupt" data-u="p">Passt</button><button type="button" class="btn" data-u="s">Zu schwer</button></div><button type="button" class="btn weh" data-u="x">Hat geschmerzt</button>';
+      $("#spTasten").onclick = ev=>{ const b = ev.target.closest("[data-u]"); if(!b) return; $("#spTasten").onclick = null; S.bew[st.id] = {w:b.dataset.u,reps:String(st.reps),plan:String(st.plan),st:st.wk,saetze:st.von}; laufMerken(nxt?S.i+1:S.i); nachSatz(); };
+    } else { haupt.textContent = "Satz geschafft"; if(st.von<2 || st.runde) haupt.textContent = "Geschafft"; haupt.onclick = nachSatz; }
   } else if(st.k==="t"){
     const lauf = ()=>{
-      ph.textContent = klein || "Los";
-      $("#buehne").classList.add("laeuft");
+      zustand("arbeit"); ph.textContent = klein; eh.textContent = "";
+      Stimme.sage("Los.");
       if(e.takt && store.get("takt","1")==="1") taktIv = setInterval(()=>{ if(tm && !tm.paused) ton(440,.04,0.15); },600);
-      haupt.textContent = "Pause"; haupt.onclick = ()=>{ haupt.textContent = pauseToggle() ? "Fortsetzen" : "Pause"; };
-      countdown(st.sec,l=>{
-        z.textContent = zahl(l);
-        if(e.half && l===Math.floor(st.sec/2)){ ton(520,.25); ph.textContent = "Seite wechseln"; }
+      pauseKnopf();
+      countdown(st.sec,x=>{
+        z.textContent = zahl(x);
+        if(e.half && x===Math.floor(st.sec/2)){ ton(520,.25); ph.textContent = "Seite wechseln"; Stimme.sage("Seite wechseln."); }
+        else if(x===10 && st.sec>=30) Stimme.sage("Noch 10 Sekunden.");
+        else if(st.sec>=300 && x===Math.floor(st.sec/2)) Stimme.sage("Halbzeit.");
       },()=>{
         if(taktIv){clearInterval(taktIv);taktIv=null}
-        $("#buehne").classList.remove("laeuft");
         tonEnde();
         if(st.auto && nxt && !st.letzteAuto){
-          ph.textContent = "Wechseln · danach: "+E[nxt.id].n;
-          haupt.textContent = "Pause"; haupt.onclick = ()=>{ haupt.textContent = pauseToggle() ? "Fortsetzen" : "Pause"; };
-          countdown(st.pause,l=>z.textContent=zahl(l),()=>weiter(true),true);
-        } else { z.textContent = "✓"; ph.textContent = "Fertig"; fertigAnzeige(); }
+          zustand("pause"); eh.textContent = "Wechseln"; ph.textContent = "Danach: "+E[nxt.id].n;
+          Stimme.sage("Wechseln. Danach: "+E[nxt.id].n+".");
+          pauseKnopf();
+          countdown(st.pause,x=>z.textContent=zahl(x),()=>weiter(true),true);
+        } else { zustand("fertig"); z.innerHTML = ZEICHEN.haken; ph.textContent = "Fertig"; Stimme.sage("Fertig."); fertigAnzeige(); }
       },true);
     };
-    const vorlauf = ()=>{
-      ph.textContent = "Bereit machen";
-      haupt.textContent = "Sofort starten"; haupt.onclick = lauf;
-      countdown(VORLAUF,l=>z.textContent=zahl(l),lauf,true);
-    };
     if(autostart) lauf();
-    else { haupt.textContent = st.auto && st.erste ? "Zirkel starten" : "Timer starten"; haupt.onclick = vorlauf; }
+    else if(frei && !(st.auto && st.erste)) vorlaufDann(lauf,9);
+    else { haupt.textContent = st.auto && st.erste ? "Zirkel starten" : "Timer starten"; haupt.onclick = ()=>vorlaufDann(lauf,VORLAUF); }
   } else {
     const kreis = $("#kreis");
-    haupt.textContent = "Atem-Takt starten";
-    haupt.onclick = ()=>{
-      kreis.hidden = false; z.classList.add("text");
-      haupt.textContent = "Pause"; haupt.onclick = ()=>{ haupt.textContent = pauseToggle() ? "Fortsetzen" : "Pause"; };
+    const atmen = ()=>{
+      zustand("arbeit"); kreis.hidden = false; z.classList.add("text"); eh.textContent = "";
+      pauseKnopf();
       let zug = 1, p = 0;
       const phase = ()=>{
         const [name,sek] = ATEM[p];
         z.textContent = name;
         kreis.style.transitionDuration = (p===2?0.2:sek)+"s";
-        if(p===0) kreis.classList.add("voll"); if(p===1) kreis.classList.remove("voll");
-        if(p<2) ton(p===0?392:294,.25,0.12);
-        countdown(sek,l=>{ ph.textContent = "Atemzug "+zug+" von "+st.n+" · "+l; },()=>{
+        if(p===0){ void kreis.offsetWidth; kreis.classList.add("voll"); } if(p===1) kreis.classList.remove("voll");
+        if(p<2){ ton(p===0?392:294,.25,0.12); Stimme.sage(name); }
+        countdown(sek,x=>{ ph.textContent = "Atemzug "+zug+" von "+st.n+", noch "+x; },()=>{
           p++; if(p>2){ p=0; zug++; }
-          if(zug>st.n){ kreis.hidden=true; z.textContent="✓"; ph.textContent="Fertig"; tonEnde(); fertigAnzeige(); }
+          if(zug>st.n){ zustand("fertig"); kreis.hidden=true; z.classList.remove("text"); z.innerHTML=ZEICHEN.haken; ph.textContent="Fertig"; tonEnde(); Stimme.sage("Fertig."); fertigAnzeige(); }
           else phase();
         },false);
       };
       phase();
     };
+    if(frei) vorlaufDann(atmen,9);
+    else { haupt.textContent = "Atem-Takt starten"; haupt.onclick = atmen; }
   }
 }
 function weiter(autostart){
   stoppe();
   if(S.i>=S.steps.length-1) return abschluss();
   S.i++; zeigeSchritt(autostart);
-  if(!autostart) window.scrollTo(0,0);
 }
 function abschluss(){
-  stoppe();
-  const min = Math.max(1,Math.round((Date.now()-S.start)/60000));
-  const reihe = name => '<div class="skala" data-skala="'+name+'">'+[...Array(11)].map((_,i)=>'<button type="button" class="btn" data-w="'+i+'">'+i+'</button>').join("")+'</div>';
-  $("#spieler").innerHTML = '<h2 class="sp-name">Tag '+S.nr+' geschafft</h2><p class="klein">Dauer: '+min+' Minuten.</p>'+
-   '<div class="card"><h3>Schmerz vor dem Training (0–10)</h3>'+reihe("vor")+'<h3 style="margin-top:16px">Schmerz jetzt (0–10)</h3>'+reihe("nach")+
-   '<p class="klein" style="margin-top:12px">Mehr als 2 Punkte Unterschied nach oben oder morgen früh noch erhöht: beim nächsten Mal einen Satz weniger oder die leichtere Stufe.</p></div>'+
-   '<div class="sp-tasten"><button class="btn haupt gross" id="spSpeichern" type="button">Speichern und zurück</button></div>';
-  const w = {};
-  $("#spieler").querySelectorAll(".skala").forEach(sk=>sk.onclick = e=>{
-    const b = e.target.closest("[data-w]"); if(!b) return;
-    sk.querySelectorAll(".btn").forEach(x=>x.classList.remove("haupt")); b.classList.add("haupt");
-    w[sk.dataset.skala] = b.dataset.w;
-  });
-  $("#spSpeichern").onclick = ()=>{
+  stoppe(); zustand("frage"); zeitNehmen();
+  const min = Math.max(1,Math.round(S.zeit/60000)), wk = wocheVon(S.nr), form = store.get("form_"+S.nr,"gut");
+  S.nach = null;
+  const hatVor = S.vor!==null && S.vor!==undefined;
+  Stimme.sage("Geschafft. Gut gemacht.");
+  spielerZeigen('<div class="frage"><h2>Geschafft</h2><p>'+min+(min===1?' Minute':' Minuten')+'. Wie stark ist dein Schmerz jetzt?'+(hatVor?' Vorher war er bei '+S.vor+'.':'')+'</p>'+skala("nach",null)+
+   (hatVor?"":'<h3>Und vor dem Training?</h3>'+skala("vor",null))+'<div id="folge" aria-live="polite"></div></div>'+
+   '<div class="sp-fuss"><button class="btn haupt gross" id="spHaupt" type="button">Speichern</button></div>');
+  const urteil = ()=>schmerzUrteil(S.vor,S.nach,form);
+  const folge = ()=>{
+    if(!Object.keys(S.bew).length) return;
+    const u = urteil(), l = lerneAusEinheit(S.bew,wk,u,false);
+    $("#folge").innerHTML = '<h3>Beim nächsten Mal</h3>'+(u.grund?'<p>'+u.grund+'</p>':"")+'<ul class="folge">'+l.map(x=>'<li class="'+x.art+'">'+ZEICHEN[x.art]+'<span><b>'+E[x.id].n+':</b> '+x.t+'</span></li>').join("")+'</ul>';
+  };
+  folge();
+  skalaHoeren((n,w)=>{ S[n] = w; folge(); });
+  $("#spHaupt").onclick = ()=>{
+    const v = S.vor??null, na = S.nach??null;
+    if(Object.keys(S.bew).length) lerneAusEinheit(S.bew,wk,urteil(),true);
+    const log = lies("log",[]);
+    log.push({d:iso(new Date()),nr:S.nr,typ:tagPlan(S.nr).kurz,min:Math.min(min,240),vor:v,nach:na,form,u:Object.keys(S.bew).map(id=>({id,reps:S.bew[id].reps,st:S.bew[id].st,w:S.bew[id].w}))});
+    merke("log",log);
     store.set("tag_"+S.nr,"1");
-    if(w.vor!==undefined || w.nach!==undefined) store.set("schmerz_"+S.nr,(w.vor??"–")+" → "+(w.nach??"–"));
+    if(v!==null || na!==null) store.set("schmerz_"+S.nr,(v??"–")+" → "+(na??"–"));
+    try{ localStorage.removeItem("tp28_lauf"); }catch(e){}
     beende();
   };
-  window.scrollTo(0,0);
 }
 
+/* ---------- Bereiche und Einstellungen ---------- */
+const ALTHASH = {messwerte:"fortschritt"};
 function tab(name){
-  if(!["plan","messwerte","hinweise"].includes(name)) name = "plan";
+  name = ALTHASH[name]||name;
+  if(!["heute","plan","fortschritt","hinweise"].includes(name)) name = "heute";
   if(S) return;
   document.querySelectorAll("main > section.ansicht").forEach(x=>x.hidden = x.id!=="ansicht-"+name);
-  document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("an",a.getAttribute("href")==="#"+name));
+  document.querySelectorAll("nav.tabs a").forEach(a=>{ if(a.getAttribute("href")==="#"+name) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  if(name==="heute") Anim.start($("#heute .buehne-heute .anim"));
 }
-window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(!h.startsWith("tag")&&!h.startsWith("q")) {tab(h);window.scrollTo(0,0);} });
+window.addEventListener("hashchange",()=>{ const h = location.hash.slice(1); if(!/^q\d/.test(h)){ tab(h); window.scrollTo(0,0); } });
+document.querySelector("nav.tabs").addEventListener("click",e=>{ if(e.target.closest('[href="#heute"]')){ schau = 0; zeigeHeute(); window.scrollTo(0,0); } });
 
+function schalter(id,key,vor,fn){ const x = $(id); x.checked = store.get(key,vor)==="1"; x.onchange = ()=>{ store.set(key,x.checked?"1":"0"); if(fn) fn(x.checked); }; }
 function einstellungen(){
-  const t = $("#optTon"), k = $("#optTakt");
-  t.checked = store.get("ton","1")==="1"; k.checked = store.get("takt","1")==="1";
-  t.onchange = ()=>{store.set("ton",t.checked?"1":"0"); ton(880,.15)};
-  k.onchange = ()=>store.set("takt",k.checked?"1":"0");
+  schalter("#optTon","ton","1",()=>ton(880,.15));
+  schalter("#optTakt","takt","1");
+  schalter("#optFrei","frei","0");
+  schalter("#optSprache","sprache","1",an=>{ if(an) Stimme.sage("Ansagen an."); else Stimme.still(); });
+  const sv = $("#optStimme"), stimmen = ()=>{
+    const l = Stimme.deutsche();
+    sv.innerHTML = l.length ? l.map(v=>'<option value="'+esc(v.voiceURI)+'">'+esc(v.name)+'</option>').join("") : '<option value="">Keine deutsche Stimme gefunden</option>';
+    sv.disabled = !l.length; const w = store.get("stimme",""); if(l.some(v=>v.voiceURI===w)) sv.value = w;
+  };
+  stimmen(); if(Stimme.da) speechSynthesis.onvoiceschanged = stimmen;
+  sv.onchange = ()=>{ store.set("stimme",sv.value); Stimme.sage("So klingt diese Stimme."); };
+  const tp = $("#optTempo"); tp.value = store.get("tempo","1"); tp.onchange = ()=>{ store.set("tempo",tp.value); Stimme.sage("So schnell spreche ich jetzt."); };
+  $("#optProbe").onclick = ()=>Stimme.sage("Kniebeuge. 8–10 Wiederholungen. Satz 1 von 3.");
   const d = $("#optStart"); d.value = store.get("start","");
-  d.onchange = ()=>{ if(d.value){ store.set("start",montag(new Date(d.value+"T00:00:00"))); d.value = store.get("start",""); } else store.set("start",""); zeigePlan(); };
+  d.onchange = ()=>{ if(d.value){ store.set("start",montag(new Date(d.value+"T00:00:00"))); d.value = store.get("start",""); } else store.set("start",""); schau = 0; alles(); };
   const vt = $("#optVideos");
   if(vt){
     const stand = ()=>{ const n = Object.keys(videos()).length; if(videoMeldung){ $("#optVideoStand").textContent = videoMeldung; videoMeldung = ""; return; } $("#optVideoStand").textContent = window.VIDEOS ? "Diese lokale Fassung bringt Videos zu "+n+" Übungen mit." : n ? "Gespeichert: Videos zu "+n+" Übungen." : "Noch keine Videos hinterlegt."; };
@@ -520,13 +430,27 @@ function einstellungen(){
     } else {
       $("#optVideoSpeichern").onclick = ()=>{
         let roh; try{ roh = JSON.parse(vt.value); }catch(e){ $("#optVideoStand").textContent = "Das ist keine gültige Liste. Bitte den kopierten Text vollständig einfügen."; return; }
-        const l = videoListe(roh); store.set("videos",JSON.stringify(l)); vt.value = ""; stand(); zeigePlan();
+        const l = videoListe(roh); store.set("videos",JSON.stringify(l)); vt.value = ""; stand(); alles();
       };
-      $("#optVideoWeg").onclick = ()=>{ if(confirm("Alle hinterlegten Video-Links auf diesem Gerät entfernen?")){ store.set("videos","{}"); stand(); zeigePlan(); } };
+      $("#optVideoWeg").onclick = ()=>{ if(confirm("Alle hinterlegten Video-Links auf diesem Gerät entfernen?")){ store.set("videos","{}"); stand(); alles(); } };
     }
     stand();
   }
-  $("#optReset").onclick = ()=>{ if(confirm("Wirklich alle Häkchen, Messwerte und den Starttag löschen?")){ const v = store.get("videos","{}"); store.clear(); store.set("videos",v); zeigePlan(); zeigeMesswerte(); einstellungen(); } };
+
+  const stand = t => { const g = store.get("gesichert",""); $("#sichStand").textContent = t || (g ? "Zuletzt gesichert am "+langDatum(g+"T00:00:00")+"." : "Noch nie gesichert."); };
+  stand();
+  $("#sichRaus").onclick = async ()=>{ stand(await sichern()); };
+  $("#sichRein").onchange = async e=>{
+    const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+    let s; try{ if(f.size>5e6) throw new Error("Die Datei ist zu groß für eine Sicherung dieser App."); s = sicherungPruefen(await f.text()); }catch(x){ stand(x.message); return; }
+    const von = isNaN(Date.parse(s.erstellt)) ? "unbekanntem Datum" : langDatum(s.erstellt);
+    if(!confirm("Sicherung vom "+von+" mit "+s.tage+" erledigten Tagen einlesen? Sie ersetzt den Stand auf diesem Gerät.")) return;
+    try{ localStorage.setItem("tp28_vorimport",JSON.stringify([...lies("vorimport",[]),sicherung()].slice(-3))); datenErsetzen(s.daten); store.set("plan","8w"); }catch(x){ stand("Das Einlesen hat nicht geklappt, der Speicher ist voll."); return; }
+    logAufbauen(); schau = 0; alles(); zeigeMesswerte(); einstellungen(); stand("Eingelesen: Stand vom "+von+".");
+  };
+  const zr = $("#sichZurueck"); zr.hidden = !lies("vorimport",[]).length;
+  zr.onclick = ()=>{ if(!confirm("Den Stand von vor dem Einlesen wiederherstellen?")) return; const alt = lies("vorimport",[]), o = sicherungPruefen(JSON.stringify(alt.pop())); datenErsetzen(o.daten); if(alt.length) merke("vorimport",alt); else localStorage.removeItem("tp28_vorimport"); schau = 0; alles(); zeigeMesswerte(); einstellungen(); stand("Der vorige Stand ist wieder da."); };
+  $("#optReset").onclick = ()=>{ if(confirm("Wirklich alles löschen: Häkchen, Messwerte, Verlauf, Stufen und Starttag? Eine Sicherung vorher ist sinnvoll.")){ const v = store.get("videos","{}"); store.clear(); lernStand = null; store.set("videos",v); store.set("plan","8w"); merke("log",[]); schau = 0; alles(); zeigeMesswerte(); einstellungen(); } };
 }
 
 let videoMeldung = "";
@@ -540,6 +464,10 @@ let videoMeldung = "";
   history.replaceState(null,"",location.pathname+"#hinweise");
 })();
 if(store.get("plan","")!=="8w"){ neuerDurchgang(); store.set("start",""); store.set("plan","8w"); }
-zeigePlan(); zeigeMesswerte(); einstellungen();
-tab(location.hash.slice(1)||"plan");
+logAufbauen();
+alles(); zeigeMesswerte(); einstellungen();
+tab(location.hash.slice(1)||"heute");
+/* Bleibt die App über Nacht offen, springt sie beim Zurückkehren auf den neuen Tag. */
+let letzterTag = iso(new Date());
+document.addEventListener("visibilitychange",()=>{ const t = iso(new Date()); if(document.visibilityState==="visible" && t!==letzterTag && !S){ letzterTag = t; schau = 0; alles(); } });
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});

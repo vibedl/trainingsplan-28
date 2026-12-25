@@ -1,12 +1,12 @@
 {
-  "name": "Trainingsplan 28 Tage",
-  "short_name": "Training 28",
+  "name": "Trainingsplan 8 Wochen",
+  "short_name": "Training",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f5f1",
-  "theme_color": "#0f6b63",
+  "background_color": "#edf2f0",
+  "theme_color": "#0b5a48",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]

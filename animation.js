@@ -2,7 +2,7 @@
 /* Strichfigur-Animationen je Übung. Winkel in Grad: 0 = oben, 90 = rechts (vorn), 180 = unten.
    Figur schaut nach rechts; fv = Ansicht von vorn; nog = Ansicht von oben (kein Boden). */
 const Anim = (() => {
-  const L = {t:32,ua:15,fa:14,th:24,sh:24,ft:7,hd:7,nk:5}, BODEN = 108, VB = "0 0 160 116";
+  const L = {t:32,ua:15,fa:14,th:24,sh:24,ft:7,hd:7,nk:5}, BODEN = 108, VB = "0 -9 160 126";
   const D = a => [Math.sin(a*Math.PI/180), -Math.cos(a*Math.PI/180)];
   const add = (q,a,l) => { const d = D(a); return [q[0]+d[0]*l, q[1]+d[1]*l]; };
   const S = {t:0,a:[178,176],l:[180,180]};
@@ -135,7 +135,7 @@ const Anim = (() => {
     P.hA = [q[0]*hw, q[1]*hw]; P.hB = [-q[0]*hw, -q[1]*hw];
     const vorn = D(p.h+90);
     P.kopf = add(P.neck,p.h,L.nk+L.hd); P.kopf = [P.kopf[0]+vorn[0]*p.hx, P.kopf[1]+vorn[1]*p.hx];
-    P.nase = d.fv ? [P.kopf[0]+p.n*5, P.kopf[1]+1] : [P.kopf[0]+vorn[0]*5*p.n, P.kopf[1]+vorn[1]*5*p.n];
+    P.nase = d.fv ? [P.kopf[0]+p.n*5, P.kopf[1]+1] : [P.kopf[0]+vorn[0]*6.8*p.n, P.kopf[1]+vorn[1]*6.8*p.n];
     P.eA = add(P.sA,p.a[0],L.ua*p.as); P.wA = add(P.eA,p.a[1],L.fa*p.as);
     P.eB = add(P.sB,p.b[0],L.ua*p.bs); P.wB = add(P.eB,p.b[1],L.fa*p.bs);
     P.kL = add(P.hA,p.l[0],L.th); P.aL = add(P.kL,p.l[1],L.sh);
@@ -155,37 +155,65 @@ const Anim = (() => {
   }
   const r1 = v => Math.round(v*10)/10;
   const pl = (cls, ...pts) => '<polyline class="'+cls+'" points="'+pts.map(p => r1(p[0])+","+r1(p[1])).join(" ")+'"/>';
-  function svg(id,k,puls) {
+  /* Übungen, bei denen das Gewicht eine Kettlebell ist; sonst Kurzhantel (von der Seite gesehen). */
+  const GLOCKE = new Set(["swingvor","swing","umsetzen","curl","trizeps","pullover","halo","druecken_hoch"]);
+  function gewicht(id,P,w) {
+    const h = P[w], e = P[w === "wB" ? "eB" : "eA"];
+    if (!GLOCKE.has(id)) return '<circle class="an-h" cx="'+r1(h[0])+'" cy="'+r1(h[1])+'" r="5.4"/><circle class="an-hi" cx="'+r1(h[0])+'" cy="'+r1(h[1])+'" r="2"/>';
+    const n = Math.hypot(h[0]-e[0],h[1]-e[1]) || 1, u = [(h[0]-e[0])/n,(h[1]-e[1])/n], q = [-u[1],u[0]];
+    const c = [h[0]+u[0]*8.5,h[1]+u[1]*8.5], g = f => r1(h[0]+q[0]*f+u[0]*4)+","+r1(h[1]+q[1]*f+u[1]*4);
+    return '<path class="an-hg" d="M'+g(3.4)+" L"+r1(h[0]+q[0]*2.6)+","+r1(h[1]+q[1]*2.6)+" L"+r1(h[0]-q[0]*2.6)+","+r1(h[1]-q[1]*2.6)+" L"+g(-3.4)+'"/><circle class="an-h" cx="'+r1(c[0])+'" cy="'+r1(c[1])+'" r="5.6"/>';
+  }
+  /* Eine Figur aus Gliedern. geist = blasser Umriss der Endhaltung hinter der Bewegung. */
+  function koerper(d,P,geist) {
+    const rumpf = 'd="M'+r1(P.hip[0])+","+r1(P.hip[1])+" Q"+r1(P.ctl[0])+","+r1(P.ctl[1])+" "+r1(P.neck[0])+","+r1(P.neck[1])+'"';
+    const kopf = '<circle class="an-kopf" cx="'+r1(P.kopf[0])+'" cy="'+r1(P.kopf[1])+'" r="'+L.hd+'"/>';
+    const bein = (c,h,k,a,f) => pl("an-ob "+c,h,k)+pl("an-us "+c,k,a)+pl("an-fu "+c,a,f);
+    const arm = (c,x,e,w) => pl("an-oa "+c,x,e)+pl("an-ua "+c,e,w)+'<circle class="an-hand '+c+'" cx="'+r1(w[0])+'" cy="'+r1(w[1])+'" r="2.5"/>';
+    const hals = pl("an-hals",P.neck,P.kopf);
+    if (geist) return '<g class="an-geist">'+bein("",P.hB,P.kR,P.aR,P.fR)+arm("",P.sB,P.eB,P.wB)+'<path class="an-ru" '+rumpf+'/>'+hals+kopf+bein("",P.hA,P.kL,P.aL,P.fL)+arm("",P.sA,P.eA,P.wA)+'</g>';
+    let s = d.fv ? "" : arm("fern",P.sB,P.eB,P.wB);
+    s += bein(d.fv ? "" : "fern",P.hB,P.kR,P.aR,P.fR);
+    if (d.fv) s += bein("",P.hA,P.kL,P.aL,P.fL);
+    s += hals+'<path class="an-ru" '+rumpf+'/>';
+    if (d.fv) s += pl("an-schulter",P.sA,P.sB)+pl("an-becken",P.hA,P.hB);
+    else s += '<circle class="an-hose" cx="'+r1(P.hip[0])+'" cy="'+r1(P.hip[1])+'" r="4.6"/>'+bein("",P.hA,P.kL,P.aL,P.fL);
+    s += kopf+'<circle class="an-nase'+(d.fv?" vorn":"")+'" cx="'+r1(P.nase[0])+'" cy="'+r1(P.nase[1])+'" r="1.7"/>';
+    if (d.fv) s += arm("",P.sB,P.eB,P.wB);
+    return s+pl("an-rand",P.sA,P.eA,P.wA)+arm("",P.sA,P.eA,P.wA);
+  }
+  function svg(id,k,puls,ohneGeist) {
     const d = U[id]; if (!d) return "";
     const p = pose(d,k), P = punkte(d,p);
     let s = '<svg viewBox="'+VB+'" role="img" aria-label="Bewegungsskizze"><g fill="none" stroke-linecap="round" stroke-linejoin="round">';
-    if (!d.nog) s += '<line class="an-b" x1="6" y1="'+BODEN+'" x2="154" y2="'+BODEN+'"/>';
+    if (!d.nog) s += '<line class="an-b" x1="4" y1="'+(BODEN+.6)+'" x2="156" y2="'+(BODEN+.6)+'"/>';
     for (const pr of d.pr || []) {
-      if (pr[0] === "wand") { s += '<line class="an-g" x1="128" y1="8" x2="128" y2="'+BODEN+'"/>'; for (let y = 16; y < BODEN; y += 10) s += '<line class="an-g" x1="122" y1="'+y+'" x2="128" y2="'+y+'"/>'; }
-      if (pr[0] === "pfosten") s += '<line class="an-g" x1="'+pr[1]+'" y1="8" x2="'+pr[1]+'" y2="'+BODEN+'"/>';
+      if (pr[0] === "wand") { s += '<line class="an-g" x1="129" y1="6" x2="129" y2="'+BODEN+'"/>'; for (let y = 16; y < BODEN; y += 10) s += '<line class="an-g sp" x1="122" y1="'+y+'" x2="129" y2="'+y+'"/>'; }
+      if (pr[0] === "pfosten") s += '<line class="an-g" x1="'+pr[1]+'" y1="6" x2="'+pr[1]+'" y2="'+BODEN+'"/>';
       if (pr[0] === "kreis") s += '<circle class="an-g" cx="'+pr[1]+'" cy="'+pr[2]+'" r="'+pr[3]+'"/>';
-      if (pr[0] === "box") s += '<rect class="an-g" x="'+pr[1]+'" y="'+pr[2]+'" width="'+pr[3]+'" height="'+pr[4]+'" rx="2"/>';
+      if (pr[0] === "box") s += '<rect class="an-box" x="'+pr[1]+'" y="'+pr[2]+'" width="'+pr[3]+'" height="'+pr[4]+'" rx="2.5"/>';
       if (pr[0] === "band") s += pl("an-z",[pr[1],pr[2]],P[pr[3]]);
       if (pr[0] === "link") s += pl("an-z",P[pr[1]],P[pr[2]]);
     }
-    s += pl("an-f",P.sB,P.eB,P.wB) + pl("an-f",P.hB,P.kR,P.aR,P.fR);
-    if (d.fv) s += pl("an-k",P.sA,P.sB) + pl("an-k",P.hA,P.hB);
-    s += '<path class="an-k" d="M'+r1(P.hip[0])+","+r1(P.hip[1])+" Q"+r1(P.ctl[0])+","+r1(P.ctl[1])+" "+r1(P.neck[0])+","+r1(P.neck[1])+'"/>';
-    s += pl("an-k",P.hA,P.kL,P.aL,P.fL) + pl("an-k",P.sA,P.eA,P.wA);
-    s += '<circle class="an-kopf" cx="'+r1(P.kopf[0])+'" cy="'+r1(P.kopf[1])+'" r="'+L.hd+'"/><circle class="an-nase" cx="'+r1(P.nase[0])+'" cy="'+r1(P.nase[1])+'" r="1.6"/>';
-    if (d.puls) s += '<circle class="an-puls" cx="'+r1(P.brust[0])+'" cy="'+r1(P.brust[1])+'" r="'+r1(4+7*puls)+'"/>';
-    for (const pr of d.pr || []) if (pr[0] === "hantel") s += '<circle class="an-h" cx="'+r1(P[pr[1]][0])+'" cy="'+r1(P[pr[1]][1])+'" r="4"/>';
+    if (d.f.length > 1 && !ohneGeist) s += koerper(d,punkte(d,pose(d,1)),true);
+    s += koerper(d,P,false);
+    if (d.puls) s += '<circle class="an-puls" cx="'+r1(P.brust[0])+'" cy="'+r1(P.brust[1])+'" r="'+r1(4+8*puls)+'"/>';
+    for (const pr of d.pr || []) if (pr[0] === "hantel") s += gewicht(id,P,pr[1]);
     const cap = d.cap || (d.nog ? "Ansicht von oben" : d.fv ? "Ansicht von vorn" : "");
-    return s + '</g>' + (cap ? '<text class="an-t" x="6" y="115">'+cap+'</text>' : "") + '</svg>';
+    return s + '</g>' + (cap ? '<text class="an-t" x="5" y="115.5">'+cap+'</text>' : "") + '</svg>';
   }
 
   const css = document.createElement("style");
-  css.textContent = ".anim{width:100%;max-width:300px;margin:0 auto 10px}.anim svg{display:block;width:100%;height:auto}.anim.sp-anim{max-width:230px;margin:-6px auto 8px}"+
-    ".an-k{stroke:var(--ink);stroke-width:4.5}.an-f{stroke:var(--muted);stroke-width:4.5;opacity:.55}"+
-    ".an-kopf{fill:var(--card);stroke:var(--ink);stroke-width:3.5}.an-nase{fill:var(--ink);stroke:none}"+
-    ".an-b{stroke:var(--line);stroke-width:2}.an-g{stroke:var(--muted);stroke-width:2;opacity:.7}"+
-    ".an-z{stroke:var(--accent);stroke-width:2;stroke-dasharray:1 3.5}.an-h{fill:var(--accent);stroke:none}"+
-    ".an-puls{fill:var(--accent);opacity:.3;stroke:none}.an-t{fill:var(--muted);font:7px sans-serif}";
+  css.textContent = ".anim{width:100%;max-width:300px;margin:0 auto}.anim svg{display:block;width:100%;height:auto}"+
+    ".anim{--f:var(--fig,#17302a);--fern:var(--figfern,#8ba39c);--hemd:var(--fighemd,#0b6b55);--hint:var(--fighint,#fff);--ger:var(--figger,#9aaea8);--gew:var(--figgew,#e2601a)}"+
+    ".an-ob,.an-us,.an-fu,.an-oa,.an-ua,.an-hals{stroke:var(--f)}.an-ob{stroke-width:8}.an-us{stroke-width:6}.an-fu{stroke-width:4.6}.an-oa{stroke-width:5.4}.an-ua{stroke-width:4.4}.an-hals{stroke-width:5}"+
+    ".an-hand{fill:var(--f)}.fern.an-hand{fill:var(--fern)}.fern{stroke:var(--fern)}.an-hand,.an-hand.fern{stroke:none}"+
+    ".an-ru{stroke:var(--hemd);stroke-width:11.5}.an-schulter{stroke:var(--hemd);stroke-width:7}.an-becken{stroke:var(--f);stroke-width:9}.an-hose{fill:var(--f)}"+
+    ".an-rand{stroke:var(--hint);stroke-width:7.6}.an-kopf{fill:var(--f)}.an-nase{fill:var(--f)}.an-nase.vorn{fill:var(--hint)}"+
+    ".an-b{stroke:var(--ger);stroke-width:1.6}.an-g{stroke:var(--ger);stroke-width:2.6}.an-g.sp{stroke-width:2.2}.an-box{fill:var(--ger);opacity:.45}"+
+    ".an-z{stroke:var(--gew);stroke-width:2.2}.an-h{fill:var(--gew)}.an-hi{fill:var(--hint)}.an-hg{stroke:var(--gew);stroke-width:2.2}"+
+    ".an-puls{fill:var(--gew);opacity:.45}.an-t{fill:var(--f);opacity:.75;font:6.5px system-ui,sans-serif}"+
+    ".an-geist{opacity:.1}";
   document.head.appendChild(css);
 
   let aktiv = [], laeuft = false;
@@ -194,7 +222,7 @@ const Anim = (() => {
     aktiv = aktiv.filter(a => a.el.isConnected && a.el.offsetParent !== null);
     for (const a of aktiv) {
       const d = U[a.id], T = (d.T || 3)*1000, ph = ((now-a.t0) % T)/T;
-      const k = d.f.length > 1 ? (1-Math.cos(ph*2*Math.PI))/2 : 0;
+      const w = (1-Math.cos(ph*2*Math.PI))/2, k = d.f.length < 2 ? 0 : T >= 2000 ? w*w*(3-2*w) : w;
       const at = (((now-a.t0) % 13000)/13000), puls = at < 4/13 ? at*13/4 : at < 11/13 ? 1-(at-4/13)*13/7 : 0;
       a.el.innerHTML = svg(a.id,k,puls);
     }
@@ -214,5 +242,5 @@ const Anim = (() => {
   document.addEventListener("toggle", e => {
     if (e.target.matches && e.target.matches("details.ue") && e.target.open) start(e.target.querySelector(".anim"));
   }, true);
-  return {start, svg, ids:() => Object.keys(U)};
+  return {start, svg, variante:(id,wk) => U[id] && U[id].v ? U[id].v[wk||0] : id, ids:() => Object.keys(U)};
 })();
